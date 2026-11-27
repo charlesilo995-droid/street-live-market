@@ -1,4 +1,4 @@
-let localStream = null;
+hilet localStream = null;
 let peerConnection = null;
 let facingMode = "user"; // "user" = front camera, "environment" = rear camera
 
@@ -107,3 +107,109 @@ document.getElementById("liveForm").addEventListener("submit", async (e) => {
   document.getElementById("liveTitle").value = "";
   loadLive();
 });
+let viewerPc = null;
+let remoteStream = null;
+
+const viewerBox = document.getElementById("viewerBox");
+const watchingTitle = document.getElementById("watchingTitle");
+const remoteVideo = document.getElementById("remoteVideo");
+const viewerStatus = document.getElementById("viewerStatus");
+
+function stopViewerStream() {
+  if (viewerPc) {
+    viewerPc.close();
+    viewerPc = null;
+  }
+  remoteStream = null;
+  remoteVideo.srcObject = null;
+  viewerBox.classList.add("hidden");
+  viewerStatus.textContent = "Idle";
+}
+
+function waitForIceGatheringComplete(pc, timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    if (pc.iceGatheringState === "complete") {
+      resolve();
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve();
+    }, timeoutMs);
+
+    function onStateChange() {
+      if (pc.iceGatheringState === "complete") {
+        cleanup();
+        resolve();
+      }
+    }
+
+    function cleanup() {
+      clearTimeout(timer);
+      pc.removeEventListener("icegatheringstatechange", onStateChange);
+    }
+
+    pc.addEventListener("icegatheringstatechange", onStateChange);
+  });
+}
+
+async function watchWhepStream(whepUrl, roomTitle) {
+  stopViewerStream();
+
+  viewerBox.classList.remove("hidden");
+  watchingTitle.textContent = `Watching: ${roomTitle}`;
+  viewerStatus.textContent = "Connecting to live stream...";
+
+  remoteStream = new MediaStream();
+  remoteVideo.srcObject = remoteStream;
+
+  const pc = new RTCPeerConnection();
+  viewerPc = pc;
+
+  // Receive-only video and audio transceivers for playback
+  pc.addTransceiver("video", { direction: "recvonly" });
+  pc.addTransceiver("audio", { direction: "recvonly" });
+
+  pc.ontrack = (event) => {
+    if (event.streams && event.streams[0]) {
+      remoteVideo.srcObject = event.streams[0];
+    } else if (event.track && remoteStream) {
+      remoteStream.addTrack(event.track);
+    }
+    viewerStatus.textContent = "Live stream connected";
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+      viewerStatus.textContent = "Stream disconnected.";
+    }
+  };
+
+  try {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitForIceGatheringComplete(pc);
+
+    const res = await fetch(whepUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/sdp",
+        "Accept": "application/sdp"
+      },
+      body: pc.localDescription.sdp
+    });
+
+    if (!res.ok) {
+      throw new Error(`WHEP playback failed (${res.status})`);
+    }
+
+    const answerSdp = await res.text();
+    await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
+  } catch (err) {
+    console.error("WHEP error:", err);
+    viewerStatus.textContent = "Could not load stream. Check the WHEP URL or room status.";
+  }
+}
+
+document.getElementById("leaveStreamBtn").addEventListener("click", stopViewerStream);

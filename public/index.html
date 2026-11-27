@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Street Live Market — Feed, Market, Chat & Live</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+  <div class="mx-auto max-w-md px-3 pb-20 pt-4">
+    <!-- Top Header -->
+    <header class="mb-3 flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-3">
+      <div>
+        <h1 class="text-base font-black tracking-tight text-white">STREET LIVE MARKET</h1>
+        <p id="activeUserLabel" class="text-[11px] text-emerald-400">Active ID: user_davwiz</p>
+      </div>
+      <button id="switchUserBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 hover:bg-slate-700">
+        Switch User
+      </button>
+    </header>
+
+    <!-- Tab Bar -->
+    <nav class="mb-3 grid grid-cols-4 gap-1.5 rounded-xl border border-slate-800 bg-slate-900 p-1">
+      <button data-tab="feed" type="button" class="tab-btn rounded-lg bg-amber-400 py-2 text-xs font-extrabold text-slate-950">Feed</button>
+      <button data-tab="market" type="button" class="tab-btn rounded-lg py-2 text-xs font-bold text-slate-300 hover:bg-slate-800">Market</button>
+      <button data-tab="chat" type="button" class="tab-btn rounded-lg py-2 text-xs font-bold text-slate-300 hover:bg-slate-800">Chat</button>
+      <button data-tab="live" type="button" class="tab-btn rounded-lg py-2 text-xs font-bold text-slate-300 hover:bg-slate-800">Live</button>
+    </nav>
+
+    <!-- 1. FEED TAB -->
+    <section id="tab-feed" class="tab-panel space-y-3">
+      <form id="postForm" class="rounded-2xl border border-slate-800 bg-slate-900 p-3.5 space-y-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Create Post</div>
+        <textarea id="postCaption" rows="2" required placeholder="Drop an update, clip caption, or hustle gist..." class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"></textarea>
+        <div class="flex gap-2">
+          <input id="postMedia" type="url" placeholder="Image/Video URL (optional)" class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
+          <button type="submit" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-black text-slate-950 hover:bg-amber-300">Post</button>
+        </div>
+      </form>
+
+      <div id="postsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- 2. MARKET TAB -->
+    <section id="tab-market" class="tab-panel hidden space-y-3">
+      <form id="marketForm" class="rounded-2xl border border-slate-800 bg-slate-900 p-3.5 space-y-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">List Item in Market</div>
+        <input id="itemTitle" type="text" required placeholder="Item name (e.g. Custom Street Hoodie)" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+        <div class="flex gap-2">
+          <input id="itemPrice" type="number" min="1" required placeholder="Price (₦)" class="w-32 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+          <input id="itemImage" type="url" placeholder="Photo URL (optional)" class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+          <button type="submit" class="rounded-xl bg-emerald-400 px-4 py-2 text-xs font-black text-slate-950 hover:bg-emerald-300">List</button>
+        </div>
+      </form>
+
+      <div id="marketList" class="grid grid-cols-1 gap-2.5"></div>
+    </section>
+
+    <!-- 3. CHAT TAB -->
+    <section id="tab-chat" class="tab-panel hidden space-y-3">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-3.5 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <label for="chatPartnerInput" class="text-xs font-bold text-slate-300">Chat With:</label>
+          <input id="chatPartnerInput" type="text" value="user_friend1" class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          <button id="loadChatBtn" type="button" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700">Open</button>
+        </div>
+
+        <div id="messagesBox" class="h-64 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-3 space-y-2 text-xs"></div>
+
+        <form id="chatForm" class="flex gap-2">
+          <input id="chatInput" type="text" required placeholder="Write a message..." class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          <button type="submit" class="rounded-xl bg-sky-400 px-4 py-2 text-xs font-black text-slate-950 hover:bg-sky-300">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. LIVE TAB -->
+    <section id="tab-live" class="tab-panel hidden space-y-3">
+      <form id="liveForm" class="rounded-2xl border border-slate-800 bg-slate-900 p-3.5 space-y-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-rose-400">Go Live Now</div>
+        <div class="flex gap-2">
+          <input id="liveTitle" type="text" required placeholder="Live stream title (e.g. Late Night Vibe & Market Drop)" class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none" />
+          <button type="submit" class="rounded-xl bg-rose-500 px-4 py-2 text-xs font-black text-white hover:bg-rose-400">Go Live</button>
+        </div>
+      </form>
+
+      <div id="liveList" class="space-y-2.5"></div>
+    </section>
+  </div>
+
+  <script>
+    const USERS = ["user_davwiz", "user_friend1", "user_vendor1"];
+    let currentUserIndex = 0;
+    const viewedInSession = new Set();
+
+    function currentUser() {
+      return USERS[currentUserIndex];
+    }
+
+    const activeUserLabel = document.getElementById("activeUserLabel");
+    document.getElementById("switchUserBtn").addEventListener("click", () => {
+      currentUserIndex = (currentUserIndex + 1) % USERS.length;
+      activeUserLabel.textContent = "Active ID: " + currentUser();
+      loadMessages();
+    });
+
+    // Tab switching
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        tabButtons.forEach((b) => {
+          const active = b.dataset.tab === target;
+          b.className = active
+            ? "tab-btn rounded-lg bg-amber-400 py-2 text-xs font-extrabold text-slate-950"
+            : "tab-btn rounded-lg py-2 text-xs font-bold text-slate-300 hover:bg-slate-800";
+        });
+        tabPanels.forEach((p) => {
+          p.classList.toggle("hidden", p.id !== `tab-${target}`);
+        });
+
+        if (target === "feed") loadPosts();
+        if (target === "market") loadMarket();
+        if (target === "chat") loadMessages();
+        if (target === "live") loadLive();
+      });
+    });
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = String(str || "");
+      return div.innerHTML;
+    }
+
+    // 1. FEED & VIEW COUNT
+    async function registerPostView(postId) {
+      if (viewedInSession.has(postId)) return;
+      viewedInSession.add(postId);
+      const res = await fetch("/api/posts/view", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const badge = document.getElementById(`views-${postId}`);
+        if (badge && data.post) {
+          badge.textContent = `${data.post.views_count} views`;
+        }
+      }
+    }
+
+    async function loadPosts() {
+      const res = await fetch("/api/posts");
+      const data = await res.json();
+      const list = document.getElementById("postsList");
+      const posts = data.posts || [];
+
+      if (!posts.length) {
+        list.innerHTML = `<div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-center text-xs text-slate-400">No posts yet. Drop the first post above!</div>`;
+        return;
+      }
+
+      list.innerHTML = posts.map((p) => `
+        <article class="rounded-2xl border border-slate-800 bg-slate-900 p-3.5 space-y-2">
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span class="font-bold text-amber-300">@${escapeHtml(p.author_id)}</span>
+            <span id="views-${escapeHtml(p.id)}" class="rounded-full bg-slate-800 px-2 py-0.5 text-slate-200">${Number(p.views_count || 0)} views</span>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-100">${escapeHtml(p.caption)}</p>
+          ${p.media_url ? `<img src="${escapeHtml(p.media_url)}" alt="Post media" class="max-h-56 w-full rounded-xl object-cover" />` : ""}
+          <div class="pt-1">
+            <button onclick="registerPostView('${escapeHtml(p.id)}')" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-emerald-300 hover:bg-slate-700">
+              Count View
+            </button>
+          </div>
+        </article>
+      `).join("");
+
+      // Auto-register view for top post
+      if (posts[0]) registerPostView(posts[0].id);
+    }
+
+    document.getElementById("postForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const caption = document.getElementById("postCaption").value.trim();
+      const mediaUrl = document.getElementById("postMedia").value.trim();
+      if (!caption) return;
+
+      await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ authorId: currentUser(), caption, mediaUrl })
+      });
+
+      document.getElementById("postCaption").value = "";
+      document.getElementById("postMedia").value = "";
+      loadPosts();
+    });
+
+    // 2. MARKET
+    async function loadMarket() {
+      const res = await fetch("/api/market");
+      const data = await res.json();
+      const list = document.getElementById("marketList");
+      const items = data.items || [];
+
+      if (!items.length) {
+        list.innerHTML = `<div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-center text-xs text-slate-400">No items listed yet. Add a product above!</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map((item) => `
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-3.5 flex items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-xs font-extrabold text-white">${escapeHtml(item.title)}</div>
+            <div class="text-xs font-bold text-emerald-400">₦${Number(item.price || 0).toLocaleString()}</div>
+            <div class="text-[11px] text-slate-400">Seller: @${escapeHtml(item.seller_id)}</div>
+          </div>
+          <button onclick="startSellerChat('${escapeHtml(item.seller_id)}', '${escapeHtml(item.title)}')" type="button" class="shrink-0 rounded-xl bg-emerald-400 px-3 py-2 text-xs font-black text-slate-950 hover:bg-emerald-300">
+            Buy / Chat
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function startSellerChat(sellerId, itemTitle) {
+      document.getElementById("chatPartnerInput").value = sellerId;
+      document.getElementById("chatInput").value = `Hi, I'm interested in "${itemTitle}"!`;
+      document.querySelector('[data-tab="chat"]').click();
+    }
+
+    document.getElementById("marketForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("itemTitle").value.trim();
+      const price = Number(document.getElementById("itemPrice").value);
+      const imageUrl = document.getElementById("itemImage").value.trim();
+      if (!title || !price) return;
+
+      await fetch("/api/market", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sellerId: currentUser(), title, price, imageUrl })
+      });
+
+      document.getElementById("itemTitle").value = "";
+      document.getElementById("itemPrice").value = "";
+      document.getElementById("itemImage").value = "";
+      loadMarket();
+    });
+
+    // 3. CHAT
+    async function loadMessages() {
+      const partner = document.getElementById("chatPartnerInput").value.trim();
+      const box = document.getElementById("messagesBox");
+      if (!partner) return;
+
+      const res = await fetch(`/api/messages?userA=${encodeURIComponent(currentUser())}&userB=${encodeURIComponent(partner)}`);
+      const data = await res.json();
+      const msgs = data.messages || [];
+
+      if (!msgs.length) {
+        box.innerHTML = `<div class="text-slate-500 text-center py-8">No messages yet with @${escapeHtml(partner)}.</div>`;
+        return;
+      }
+
+      box.innerHTML = msgs.map((m) => {
+        const mine = m.sender_id === currentUser();
+        return `
+          <div class="flex ${mine ? "justify-end" : "justify-start"}">
+            <div class="max-w-[78%] rounded-2xl px-3 py-2 ${mine ? "bg-sky-500 text-slate-950 font-semibold" : "bg-slate-800 text-slate-100"}">
+              ${escapeHtml(m.body)}
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    document.getElementById("loadChatBtn").addEventListener("click", loadMessages);
+
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const receiverId = document.getElementById("chatPartnerInput").value.trim();
+      const bodyText = document.getElementById("chatInput").value.trim();
+      if (!receiverId || !bodyText) return;
+
+      await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ senderId: currentUser(), receiverId, body: bodyText })
+      });
+
+      document.getElementById("chatInput").value = "";
+      loadMessages();
+    });
+
+    // 4. LIVE ROOMS
+    async function loadLive() {
+      const res = await fetch("/api/live");
+      const data = await res.json();
+      const list = document.getElementById("liveList");
+      const sessions = data.sessions || [];
+
+      if (!sessions.length) {
+        list.innerHTML = `<div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-center text-xs text-slate-400">Nobody is live right now. Start a live room above!</div>`;
+        return;
+      }
+
+      list.innerHTML = sessions.map((s) => `
+        <div class="rounded-2xl border border-rose-500/30 bg-slate-900 p-3.5 flex items-center justify-between">
+          <div>
+            <span class="inline-block rounded bg-rose-500 px-1.5 py-0.5 text-[10px] font-black uppercase text-white">LIVE</span>
+            <div class="mt-1 text-xs font-extrabold text-white">${escapeHtml(s.title)}</div>
+            <div class="text-[11px] text-slate-400">Host: @${escapeHtml(s.host_id)} • ${Number(s.viewer_count || 1)} watching</div>
+          </div>
+          <button onclick="startSellerChat('${escapeHtml(s.host_id)}', 'Live: ${escapeHtml(s.title)}')" type="button" class="rounded-xl bg-slate-800 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-slate-700">
+            Join Chat
+          </button>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("liveForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("liveTitle").value.trim();
+      if (!title) return;
+
+      await fetch("/api/live", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hostId: currentUser(), title })
+      });
+
+      document.getElementById("liveTitle").value = "";
+      loadLive();
+    });
+
+    loadPosts();
+  </script>
+</body>
+</html>

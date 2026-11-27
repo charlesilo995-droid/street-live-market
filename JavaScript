@@ -1,0 +1,109 @@
+let localStream = null;
+let peerConnection = null;
+let facingMode = "user"; // "user" = front camera, "environment" = rear camera
+
+const localVideo = document.getElementById("localVideo");
+const camStatus = document.getElementById("camStatus");
+const whipUrlInput = document.getElementById("whipUrlInput");
+
+async function startCameraStream() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camStatus.textContent = "Camera API not supported on this browser.";
+    return null;
+  }
+
+  if (localStream) {
+    localStream.getTracks().forEach((t) => t.stop());
+  }
+
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: facingMode } },
+      audio: true
+    });
+    localVideo.srcObject = localStream;
+    camStatus.textContent = `Camera active (${facingMode === "user" ? "Front" : "Back"}).`;
+    return localStream;
+  } catch (err) {
+    camStatus.textContent = "Camera permission denied or unavailable.";
+    console.error("getUserMedia error:", err);
+    return null;
+  }
+}
+
+// Broadcasts localStream over WebRTC WHIP if a WHIP endpoint URL is entered
+async function publishWhip(whipUrl, stream) {
+  const pc = new RTCPeerConnection();
+  stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+
+  const res = await fetch(whipUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/sdp" },
+    body: offer.sdp
+  });
+
+  if (!res.ok) {
+    throw new Error("WHIP publish failed with status " + res.status);
+  }
+
+  const answerSdp = await res.text();
+  await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
+  return pc;
+}
+
+function stopCameraAndStream() {
+  if (peerConnection) {
+    peerConnection.close();
+    peerConnection = null;
+  }
+  if (localStream) {
+    localStream.getTracks().forEach((t) => t.stop());
+    localStream = null;
+  }
+  localVideo.srcObject = null;
+  camStatus.textContent = "Camera stopped.";
+}
+
+document.getElementById("switchCamBtn").addEventListener("click", async () => {
+  facingMode = facingMode === "user" ? "environment" : "user";
+  const stream = await startCameraStream();
+  if (stream && whipUrlInput.value.trim() && peerConnection) {
+    peerConnection.close();
+    peerConnection = await publishWhip(whipUrlInput.value.trim(), stream);
+  }
+});
+
+document.getElementById("stopCamBtn").addEventListener("click", stopCameraAndStream);
+
+// Hook into your existing #liveForm submit handler
+document.getElementById("liveForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = document.getElementById("liveTitle").value.trim();
+  if (!title) return;
+
+  const stream = await startCameraStream();
+  if (!stream) return;
+
+  const whipUrl = whipUrlInput.value.trim();
+  if (whipUrl) {
+    try {
+      peerConnection = await publishWhip(whipUrl, stream);
+      camStatus.textContent = "Live broadcasting via WebRTC (WHIP)!";
+    } catch (err) {
+      camStatus.textContent = "Camera preview ON, but broadcast connection failed.";
+      console.error(err);
+    }
+  }
+
+  await fetch("/api/live", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ hostId: currentUser(), title })
+  });
+
+  document.getElementById("liveTitle").value = "";
+  loadLive();
+});

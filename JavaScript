@@ -213,3 +213,78 @@ async function watchWhepStream(whepUrl, roomTitle) {
 }
 
 document.getElementById("leaveStreamBtn").addEventListener("click", stopViewerStream);
+async function registerMarketView(itemId) {
+  const key = `market:${itemId}`;
+  if (viewedInSession.has(key)) return;
+  viewedInSession.add(key);
+
+  const res = await fetch("/api/market/view", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ itemId })
+  });
+
+  if (res.ok) {
+    const data = await res.json();
+    const badge = document.getElementById(`market-views-${itemId}`);
+    if (badge && data.item) {
+      badge.textContent = `${Number(data.item.views_count || 0)} views`;
+    }
+  }
+}
+list.innerHTML = items.map((item) => `
+  <div class="rounded-2xl border border-slate-800 bg-slate-900 p-3.5 flex items-center justify-between gap-3">
+    <div class="space-y-1">
+      <div class="text-xs font-extrabold text-white">${escapeHtml(item.title)}</div>
+      <div class="text-xs font-bold text-emerald-400">₦${Number(item.price || 0).toLocaleString()}</div>
+      <div class="flex items-center gap-2 text-[11px] text-slate-400">
+        <span>Seller: @${escapeHtml(item.seller_id)}</span>
+        <span>•</span>
+        <span id="market-views-${escapeHtml(item.id)}" class="text-slate-200">${Number(item.views_count || 0)} views</span>
+      </div>
+    </div>
+    <div class="flex flex-col gap-1.5 shrink-0">
+      <button onclick="registerMarketView('${escapeHtml(item.id)}')" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-700">
+        Inspect
+      </button>
+      <button onclick="registerMarketView('${escapeHtml(item.id)}'); startSellerChat('${escapeHtml(item.seller_id)}', '${escapeHtml(item.title)}')" type="button" class="rounded-xl bg-emerald-400 px-3 py-2 text-xs font-black text-slate-950 hover:bg-emerald-300">
+        Buy / Chat
+      </button>
+    </div>
+  </div>
+`).join("");
+async function registerLiveView(sessionId) {
+  const key = `live:${sessionId}`;
+  if (viewedInSession.has(key)) return;
+  viewedInSession.add(key);
+
+  const res = await fetch("/api/live/view", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId })
+  });
+
+  if (res.ok) {
+    const data = await res.json();
+    const badge = document.getElementById(`live-views-${sessionId}`);
+    if (badge && data.session) {
+      badge.textContent = `${Number(data.session.views_count || 0)} views`;
+    }
+  }
+}
+list.innerHTML = sessions.map((s) => `
+  <div class="rounded-2xl border border-rose-500/30 bg-slate-900 p-3.5 flex items-center justify-between gap-2">
+    <div>
+      <span class="inline-block rounded bg-rose-500 px-1.5 py-0.5 text-[10px] font-black uppercase text-white">LIVE</span>
+      <div class="mt-1 text-xs font-extrabold text-white">${escapeHtml(s.title)}</div>
+      <div class="flex items-center gap-2 text-[11px] text-slate-400">
+        <span>Host: @${escapeHtml(s.host_id)}</span>
+        <span>•</span>
+        <span id="live-views-${escapeHtml(s.id)}" class="text-rose-200">${Number(s.views_count || 0)} views</span>
+      </div>
+    </div>
+    <button onclick="registerLiveView('${escapeHtml(s.id)}'); startSellerChat('${escapeHtml(s.host_id)}', 'Live: ${escapeHtml(s.title)}')" type="button" class="shrink-0 rounded-xl bg-slate-800 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-slate-700">
+      Join Live
+    </button>
+  </div>
+`).join("");

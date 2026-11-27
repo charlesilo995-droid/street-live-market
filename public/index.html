@@ -342,3 +342,22 @@
   </script>
 </body>
 </html>
+<!-- Inside #tab-live, right below the "Go Live Now" form -->
+<div class="rounded-2xl border border-slate-800 bg-slate-900 p-3.5 space-y-2.5">
+  <div class="flex items-center justify-between">
+    <span class="text-xs font-bold uppercase tracking-wider text-rose-400">Camera Preview</span>
+    <div class="flex gap-2">
+      <button id="switchCamBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-700">
+        Flip Camera
+      </button>
+      <button id="stopCamBtn" type="button" class="rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/25">
+        Stop Cam
+      </button>
+    </div>
+  </div>
+
+  <input id="whipUrlInput" type="url" placeholder="Optional WHIP publish URL (for live broadcast)" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none" />
+
+  <video id="localVideo" autoplay playsinline muted class="aspect-video w-full rounded-xl bg-black object-cover"></video>
+  <p id="camStatus" class="text-[11px] text-slate-400">Camera idle. Tap "Go Live" to start camera.</p>
+</div>

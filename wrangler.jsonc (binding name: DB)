@@ -1,0 +1,12 @@
+{
+  "name": "street-live-market",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "street-live-market-db",
+      "database_id": "YOUR_D1_DATABASE_ID"
+    }
+  ]
+}

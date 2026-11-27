@@ -1,0 +1,2 @@
+ALTER TABLE market_items ADD COLUMN views_count INTEGER DEFAULT 0;
+ALTER TABLE live_sessions ADD COLUMN views_count INTEGER DEFAULT 0;

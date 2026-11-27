@@ -361,3 +361,15 @@
   <video id="localVideo" autoplay playsinline muted class="aspect-video w-full rounded-xl bg-black object-cover"></video>
   <p id="camStatus" class="text-[11px] text-slate-400">Camera idle. Tap "Go Live" to start camera.</p>
 </div>
+<!-- Viewer Stream Box inside #tab-live -->
+<div id="viewerBox" class="hidden rounded-2xl border border-slate-800 bg-slate-900 p-3.5 space-y-2.5">
+  <div class="flex items-center justify-between">
+    <span id="watchingTitle" class="text-xs font-extrabold text-white">Watching Live Room</span>
+    <button id="leaveStreamBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:bg-slate-700">
+      Leave Stream
+    </button>
+  </div>
+
+  <video id="remoteVideo" autoplay playsinline controls class="aspect-video w-full rounded-xl bg-black object-cover"></video>
+  <p id="viewerStatus" class="text-[11px] text-slate-400">Idle</p>
+</div>

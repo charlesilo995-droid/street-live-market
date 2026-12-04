@@ -59,8 +59,8 @@ export async function onRequest(context) {
         return reply({ ok: true, existing: true, productCount: Number(count?.total || 0) });
       }
       const shop = body.shop || {};
-      await env.DB.prepare("INSERT INTO oda_shops (slug,name,bio,location,hours,whatsapp,delivery_fee,bank_details,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
-        .bind(slug, String(shop.name || "My Shop").slice(0,120), String(shop.bio || "").slice(0,1000), String(shop.location || "").slice(0,180), String(shop.hours || "").slice(0,120), String(shop.whatsapp || "").replace(/[^0-9+]/g,"").slice(0,24), Math.max(0, Number(shop.deliveryFee || 0)), String(shop.bankDetails || "").slice(0,240), now, now).run();
+      await env.DB.prepare("INSERT INTO oda_shops (slug,name,bio,location,hours,whatsapp,delivery_fee,bank_details,pin_salt,pin_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(slug, String(shop.name || "My Shop").slice(0,120), String(shop.bio || "").slice(0,1000), String(shop.location || "").slice(0,180), String(shop.hours || "").slice(0,120), String(shop.whatsapp || "").replace(/[^0-9+]/g,"").slice(0,24), Math.max(0, Number(shop.deliveryFee || 0)), String(shop.bankDetails || "").slice(0,240), "", "", now, now).run();
       return reply({ ok: true, existing: false }, 201);
     }
 

@@ -5,8 +5,44 @@ const cors = {
   "Content-Type": "application/json; charset=utf-8",
 };
 
-function reply(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: cors });
+function reply(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { ...cors, ...extraHeaders } });
+}
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+async function passwordHash(password, saltHex) {
+  const salt = Uint8Array.from(saltHex.match(/.{2}/g).map(x => parseInt(x, 16)));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256);
+  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, "0")).join("");
+}
+function randomHex(bytes = 16) {
+  return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), b => b.toString(16).padStart(2, "0")).join("");
+}
+function sessionCookie(token, maxAge = 2592000) {
+  return "oda_session=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
+}
+function readCookie(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  const item = raw.split(";").map(x => x.trim()).find(x => x.startsWith(name + "="));
+  return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
+}
+async function sessionShop(request, env) {
+  const token = readCookie(request, "oda_session");
+  if (!token) return "";
+  const hash = await sha256Hex(token);
+  const row = await env.DB.prepare("SELECT shop_slug FROM vendor_sessions WHERE token_hash = ? AND expires_at > ?").bind(hash, Date.now()).first();
+  return row?.shop_slug || "";
+}
+async function createVendorSession(env, slug, headers = {}) {
+  const token = randomHex(32);
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO vendor_sessions (token_hash,shop_slug,expires_at,created_at) VALUES (?,?,?,?)")
+    .bind(await sha256Hex(token), slug, now + 30 * 24 * 60 * 60 * 1000, now).run();
+  return reply({ ok: true, shopSlug: slug }, 200, { "Set-Cookie": sessionCookie(token) });
 }
 
 function cleanSlug(value) {
@@ -39,6 +75,58 @@ export async function onRequest(context) {
   const slug = cleanSlug(segments[0]);
   const action = segments[1] || "";
   const productId = segments[2] || "";
+  if (slug === "auth") {
+    try {
+      if (action === "me" && request.method === "GET") {
+        const sessionSlug = await sessionShop(request, env);
+        if (!sessionSlug) return reply({ authenticated: false }, 401);
+        const account = await env.DB.prepare("SELECT display_name,email,shop_slug FROM vendor_accounts WHERE shop_slug = ?").bind(sessionSlug).first();
+        return reply({ authenticated: !!account, account: account ? { name: account.display_name, email: account.email, shopSlug: account.shop_slug } : null });
+      }
+      if (action === "logout" && request.method === "POST") {
+        const token = readCookie(request, "oda_session");
+        if (token) await env.DB.prepare("DELETE FROM vendor_sessions WHERE token_hash = ?").bind(await sha256Hex(token)).run();
+        return reply({ ok: true }, 200, { "Set-Cookie": sessionCookie("", 0) });
+      }
+      if (action === "register" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const name = String(body.name || "").trim().slice(0,100);
+        const email = String(body.email || "").trim().toLowerCase().slice(0,180);
+        const password = String(body.password || "");
+        const shopName = String(body.shopName || "").trim().slice(0,120);
+        const whatsapp = String(body.whatsapp || "").replace(/[^0-9+]/g,"").slice(0,24);
+        if (!name || !shopName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
+          return reply({ error: "Enter your name, shop name, a valid email and a password of at least 8 characters." }, 400);
+        }
+        const duplicate = await env.DB.prepare("SELECT id FROM vendor_accounts WHERE email = ?").bind(email).first();
+        if (duplicate) return reply({ error: "This email already has a vendor account. Please log in." }, 409);
+        const base = cleanSlug(shopName).slice(0,48) || "my-shop";
+        const slug = base + "-" + randomHex(3);
+        const salt = randomHex(16);
+        const hash = await passwordHash(password, salt);
+        const now = Date.now();
+        await env.DB.prepare("INSERT INTO oda_shops (slug,name,bio,location,hours,whatsapp,delivery_fee,bank_details,pin_salt,pin_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(slug, shopName, "Welcome to my shop.", "", "", whatsapp, 0, "", "", "", now, now).run();
+        await env.DB.prepare("INSERT INTO vendor_accounts (id,email,display_name,password_salt,password_hash,shop_slug,created_at) VALUES (?,?,?,?,?,?,?)")
+          .bind(crypto.randomUUID(), email, name, salt, hash, slug, now).run();
+        return await createVendorSession(env, slug);
+      }
+      if (action === "login" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const email = String(body.email || "").trim().toLowerCase();
+        const password = String(body.password || "");
+        const account = await env.DB.prepare("SELECT password_salt,password_hash,shop_slug FROM vendor_accounts WHERE email = ?").bind(email).first();
+        if (!account || await passwordHash(password, account.password_salt) !== account.password_hash) {
+          return reply({ error: "Email or password is incorrect." }, 401);
+        }
+        return await createVendorSession(env, account.shop_slug);
+      }
+      return reply({ error: "Authentication route not found." }, 404);
+    } catch (error) {
+      return reply({ error: "Account service error. Please try again." }, 500);
+    }
+  }
+
   if (!slug) return reply({ error: "A valid shop slug is required." }, 400);
 
   try {
@@ -51,12 +139,13 @@ export async function onRequest(context) {
 
     const body = await request.json().catch(() => ({}));
     if (["POST", "PUT", "DELETE"].includes(request.method)) {
+      const authorizedSlug = await sessionShop(request, env);
       const shopAuth = await env.DB.prepare("SELECT pin_hash FROM oda_shops WHERE slug = ?").bind(slug).first();
       const suppliedKey = String(body.vendorKey || "");
-      const digest = suppliedKey ? await crypto.subtle.digest("SHA-256", new TextEncoder().encode(suppliedKey)) : null;
-      const suppliedHash = digest ? Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("") : "";
-      if (!shopAuth || !shopAuth.pin_hash || suppliedHash !== shopAuth.pin_hash) {
-        return reply({ error: "Vendor access link is missing or invalid. Open your private vendor link." }, 403);
+      const suppliedHash = suppliedKey ? await sha256Hex(suppliedKey) : "";
+      const legacyAuthorized = !!(shopAuth && shopAuth.pin_hash && suppliedHash === shopAuth.pin_hash);
+      if (authorizedSlug !== slug && !legacyAuthorized) {
+        return reply({ error: "Please log in with the vendor account that owns this shop." }, 403);
       }
     }
     const now = Date.now();

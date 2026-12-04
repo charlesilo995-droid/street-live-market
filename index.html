@@ -20,7 +20,8 @@
     .wrap{max-width:880px;margin:0 auto;padding:18px 16px}
     .shop-hero{background:radial-gradient(circle at 85% 15%,rgba(214,179,106,.14),transparent 55%),linear-gradient(165deg,#15151b 0%,#0b0b0e 100%);border:1px solid var(--gold-line);border-radius:22px;padding:24px 20px;margin-bottom:18px}
     .shop-hero{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:0}.shop-hero .shop-bio{max-width:none}.shop-hero .hero-btns{display:block}.contact-vendor-btn{width:100%;min-height:46px}.collection-section{margin-top:4px}.collection-title-row{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 14px}.collection-title{font-family:Georgia,"Times New Roman",serif;font-size:25px;font-weight:400;line-height:1.2}.collection-count{font-size:11px;color:var(--muted);white-space:nowrap}.share-shop-card{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:22px 0 34px;padding:18px;background:linear-gradient(145deg,#141419,#0c0c10);border:1px solid var(--gold-line);border-radius:16px}.share-shop-card h3{font-size:16px;font-weight:600;margin:0 0 5px}.share-shop-card p{font-size:12px;color:var(--muted);margin:0;max-width:440px}.share-shop-card .btn-outline{white-space:nowrap}@media(max-width:480px){.shop-hero{padding:21px 17px}.share-shop-card{align-items:stretch;flex-direction:column}.share-shop-card .btn-outline{width:100%;min-height:42px}}
-    #accountView{max-width:560px;margin:22px auto}#accountView .account-intro{padding:8px 4px 18px}#accountView .account-intro h1{font-family:Georgia,serif;font-size:30px;font-weight:400;margin-bottom:6px}#accountView .account-intro p{font-size:13px;color:var(--muted)}#accountView .account-form{padding-top:14px}#accountView .account-note{font-size:12px;color:var(--muted);margin-top:12px;text-align:center}#accountMessage{margin-top:10px}\n    .eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:8px}
+    #accountView{max-width:560px;margin:22px auto}#accountView .account-intro{padding:8px 4px 18px}#accountView .account-intro h1{font-family:Georgia,serif;font-size:30px;font-weight:400;margin-bottom:6px}#accountView .account-intro p{font-size:13px;color:var(--muted)}#accountView .account-form{padding-top:14px}#accountView .account-note{font-size:12px;color:var(--muted);margin-top:12px;text-align:center}#accountMessage{margin-top:10px}
+    .eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:8px}
     .shop-hero h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(26px,6vw,38px);font-weight:400;line-height:1.15;margin-bottom:8px}
     .shop-bio{font-size:14px;color:var(--muted);margin-bottom:14px;max-width:600px}
     .shop-meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid var(--line);margin-bottom:16px}
@@ -125,7 +126,8 @@
   <script>
     const PAGE_PARAMS=new URLSearchParams(location.search);
     const SHOP_SLUG=(PAGE_PARAMS.get("shop")||"devwiz-luxury-gadgets").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,80);
-    const VENDOR_KEY=PAGE_PARAMS.get("vendor")||"";\n    const DASHBOARD_MODE=PAGE_PARAMS.get("dashboard")==="1";
+    const VENDOR_KEY=PAGE_PARAMS.get("vendor")||"";
+    const DASHBOARD_MODE=PAGE_PARAMS.get("dashboard")==="1";
     const LEGACY_STORAGE_KEY="whatsapp_oda_multiphoto_v1";
     const STORAGE_KEY=LEGACY_STORAGE_KEY+":"+SHOP_SLUG;
     const API_URL="/api/shops/"+encodeURIComponent(SHOP_SLUG);

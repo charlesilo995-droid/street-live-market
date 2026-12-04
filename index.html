@@ -154,3 +154,6 @@ $("signOut").onclick=async()=>{await sb.auth.signOut();user=null;activeShop=null
 sb.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;authUI()});
 if(location.hash.includes("access_token")){const {data,error}=await sb.auth.getSession();if(!error&&data.session){user=data.session.user;authUI();history.replaceState({},document.title,location.pathname+location.search)}}
 await loadStore();
+</script>
+</body>
+</html>

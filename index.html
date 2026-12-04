@@ -38,6 +38,49 @@ html,body{max-width:100%;overflow-x:hidden}
 .cta{border-radius:18px;border-color:rgba(214,179,106,.34);background:linear-gradient(110deg,#211e17,#101014)}
 .btn{border-radius:10px}
 @media(max-width:480px){.landing{padding:22px 12px 48px}.heroHome{padding:26px 20px}.nav{padding:12px}.heroHome h1{font-size:clamp(30px,8vw,40px)}.trust{gap:9px 13px}.section{padding:34px 0}}
+
+/* Vendor Workspace — responsive black and gold dashboard */
+#vendorModal .modal.wide{width:min(900px,100%);max-height:96vh;padding:22px;border:1px solid rgba(214,179,106,.42);border-radius:20px;background:#101014;box-shadow:0 24px 70px #000b}
+#vendorModal .modalhead{padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.09);margin-bottom:15px}
+#vendorModal .modalhead h2{font:400 25px Georgia,serif;letter-spacing:.1px}
+#dashboard{background:#111116;border:1px solid rgba(214,179,106,.22);border-radius:16px;padding:16px}
+#dashboard .status{display:block;padding:10px 12px;margin:0 0 14px;border:1px solid rgba(214,179,106,.24);border-radius:10px;background:linear-gradient(120deg,rgba(214,179,106,.10),rgba(24,24,32,.7));color:#ead5a2;font-size:12px;line-height:1.5}
+#dashboard .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}
+#dashboard .tabs .tab{min-width:0;min-height:42px;padding:10px 8px;border-radius:10px;background:#191920;border:1px solid rgba(255,255,255,.09);color:#aaa7a0;font-size:10px;letter-spacing:1px}
+#dashboard .tabs .tab.gold{background:#d6b36a;border-color:#d6b36a;color:#09090b}
+#dashboard #shopEditor,#dashboard #productEditor,#dashboard #ordersEditor,#dashboard #adminEditor{background:#181820;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px;margin-bottom:12px}
+#dashboard .dashboardTitle{font:400 19px Georgia,serif;color:#ead5a2;margin:2px 0 14px}
+#dashboard .field{margin:0 0 13px;gap:6px}
+#dashboard .field label{font-size:10px;letter-spacing:1.2px;color:#aaa7a0}
+#dashboard .field input,#dashboard .field textarea,#dashboard .field select{background:#101014;border:1px solid rgba(255,255,255,.10);border-radius:9px;padding:12px;color:#f7f5f0;font-size:14px;min-width:0}
+#dashboard .field input:focus,#dashboard .field textarea:focus,#dashboard .field select:focus{border-color:#d6b36a}
+#dashboard .two{gap:12px}
+#dashboard .checkrow{padding:4px 0;color:#e4e0d8}
+#dashboard .checkrow input{width:16px;height:16px;accent-color:#d6b36a}
+#dashboard #shopForm>button.gold,#dashboard #productForm>button.gold{border:0;border-radius:10px;background:#d6b36a;color:#08080a;padding:14px;font-size:11px;letter-spacing:1.2px;font-weight:800}
+#dashboard #shareArea{margin-top:15px;padding:14px;border:1px solid rgba(214,179,106,.3);border-radius:12px;background:linear-gradient(135deg,rgba(214,179,106,.12),rgba(24,24,32,.92))}
+#dashboard #shareArea .notice{margin:0 0 10px;background:transparent;border:0;padding:0;color:#d8c99e}
+#dashboard .shareBox{background:#0c0c10;border-radius:9px;border-color:rgba(255,255,255,.12);line-height:1.6}
+#dashboard #copyVendorLink{margin-top:10px!important;border-radius:9px}
+#dashboard #claimAdmin{border-radius:9px}
+#dashboard #signOut{border-radius:9px}
+#dashboard .dashrow,#dashboard .adminrow{gap:10px;flex-wrap:wrap;border-color:rgba(255,255,255,.08)}
+#dashboard .dashrow>span:first-child{min-width:0;overflow-wrap:anywhere}
+#dashboard .actionsInline{align-items:center}
+#dashboard .step{background:#111116;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px}
+#dashboard .pill{border-radius:999px}
+@media(max-width:600px){
+ #vendorModal{padding:0}
+ #vendorModal .modal.wide{width:100%;height:100%;max-height:100dvh;border-radius:0;border-left:0;border-right:0;padding:16px 13px}
+ #dashboard{padding:11px;border-radius:12px}
+ #dashboard .tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #dashboard .tabs .tab{min-height:44px;font-size:10px}
+ #dashboard #shopEditor,#dashboard #productEditor,#dashboard #ordersEditor,#dashboard #adminEditor{padding:12px}
+ #dashboard .two{grid-template-columns:1fr;gap:0}
+ #dashboard .dashrow,#dashboard .adminrow{align-items:flex-start}
+ #dashboard .actionsInline{width:100%}
+}
+
 </style>
 </head>
 <body>

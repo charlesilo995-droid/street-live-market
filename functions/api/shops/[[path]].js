@@ -13,21 +13,6 @@ function cleanSlug(value) {
   return String(value || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 80);
 }
 
-async function pinHash(pin, salt) {
-  const enc = new TextEncoder();
-  const material = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(salt), iterations: 120000, hash: "SHA-256" }, material, 256);
-  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function authorize(db, slug, pin) {
-  if (typeof pin !== "string" || pin.length < 6 || pin.length > 64) return false;
-  const shop = await db.prepare("SELECT pin_salt, pin_hash FROM oda_shops WHERE slug = ?").bind(slug).first();
-  if (!shop) return false;
-  const candidate = await pinHash(pin, shop.pin_salt);
-  return candidate === shop.pin_hash;
-}
-
 function safeShop(row) {
   if (!row) return null;
   const { pin_salt, pin_hash, ...shop } = row;
@@ -68,24 +53,18 @@ export async function onRequest(context) {
     const now = Date.now();
 
     if (request.method === "POST" && action === "claim") {
-      const pin = String(body.pin || "");
-      if (pin.length < 6 || pin.length > 64) return reply({ error: "Choose a vendor PIN between 6 and 64 characters." }, 400);
       const existing = await env.DB.prepare("SELECT slug FROM oda_shops WHERE slug = ?").bind(slug).first();
       if (existing) {
-        if (!(await authorize(env.DB, slug, pin))) return reply({ error: "That vendor PIN is incorrect." }, 401);
         const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM oda_products WHERE shop_slug = ?").bind(slug).first();
         return reply({ ok: true, existing: true, productCount: Number(count?.total || 0) });
       }
       const shop = body.shop || {};
-      const salt = crypto.randomUUID();
-      const hash = await pinHash(pin, salt);
-      await env.DB.prepare("INSERT INTO oda_shops (slug,name,bio,location,hours,whatsapp,delivery_fee,bank_details,pin_salt,pin_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(slug, String(shop.name || "My Shop").slice(0,120), String(shop.bio || "").slice(0,1000), String(shop.location || "").slice(0,180), String(shop.hours || "").slice(0,120), String(shop.whatsapp || "").replace(/[^0-9+]/g,"").slice(0,24), Math.max(0, Number(shop.deliveryFee || 0)), String(shop.bankDetails || "").slice(0,240), salt, hash, now, now).run();
+      await env.DB.prepare("INSERT INTO oda_shops (slug,name,bio,location,hours,whatsapp,delivery_fee,bank_details,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+        .bind(slug, String(shop.name || "My Shop").slice(0,120), String(shop.bio || "").slice(0,1000), String(shop.location || "").slice(0,180), String(shop.hours || "").slice(0,120), String(shop.whatsapp || "").replace(/[^0-9+]/g,"").slice(0,24), Math.max(0, Number(shop.deliveryFee || 0)), String(shop.bankDetails || "").slice(0,240), now, now).run();
       return reply({ ok: true, existing: false }, 201);
     }
 
     if (request.method === "PUT" && !action) {
-      if (!(await authorize(env.DB, slug, body.pin))) return reply({ error: "Vendor PIN required or incorrect." }, 401);
       const shop = body.shop || {};
       await env.DB.prepare("UPDATE oda_shops SET name=?,bio=?,location=?,hours=?,whatsapp=?,delivery_fee=?,bank_details=?,updated_at=? WHERE slug=?")
         .bind(String(shop.name || "My Shop").slice(0,120), String(shop.bio || "").slice(0,1000), String(shop.location || "").slice(0,180), String(shop.hours || "").slice(0,120), String(shop.whatsapp || "").replace(/[^0-9+]/g,"").slice(0,24), Math.max(0, Number(shop.deliveryFee || 0)), String(shop.bankDetails || "").slice(0,240), now, slug).run();

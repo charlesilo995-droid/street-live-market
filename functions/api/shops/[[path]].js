@@ -83,6 +83,55 @@ export async function onRequest(context) {
         const account = await env.DB.prepare("SELECT display_name,email,shop_slug FROM vendor_accounts WHERE shop_slug = ?").bind(sessionSlug).first();
         return reply({ authenticated: !!account, account: account ? { name: account.display_name, email: account.email, shopSlug: account.shop_slug } : null });
       }
+      if (action === "forgot-password" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const email = String(body.email || "").trim().toLowerCase().slice(0,180);
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return reply({ error: "Enter a valid email address." }, 400);
+        const account = await env.DB.prepare("SELECT email FROM vendor_accounts WHERE email = ?").bind(email).first();
+        if (!account) return reply({ message: "If this email belongs to a vendor account, a password reset link has been sent." });
+        if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return reply({ error: "Password reset email is not configured yet. Please contact the site administrator." }, 503);
+        const token = randomHex(32);
+        const tokenHash = await sha256Hex(token);
+        const now = Date.now();
+        await env.DB.prepare("DELETE FROM vendor_password_resets WHERE email = ? OR expires_at < ?").bind(email, now).run();
+        await env.DB.prepare("INSERT INTO vendor_password_resets (token_hash,email,expires_at,created_at) VALUES (?,?,?,?)").bind(tokenHash, email, now + 30 * 60 * 1000, now).run();
+        const resetUrl = new URL("/", request.url);
+        resetUrl.searchParams.set("reset", token);
+        const emailResponse = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: env.EMAIL_FROM,
+            to: [email],
+            subject: "Reset your WHATSAPP ODA password",
+            html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#08080a;color:#f7f5f0;padding:28px;border-radius:16px"><h2 style="color:#d6b36a">WHATSAPP ODA</h2><p>We received a request to reset your vendor account password.</p><p><a href="' + resetUrl.toString() + '" style="display:inline-block;background:#d6b36a;color:#08080a;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Reset my password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p></div>',
+            text: "Reset your WHATSAPP ODA password using this link (expires in 30 minutes): " + resetUrl.toString()
+          })
+        });
+        if (!emailResponse.ok) {
+          await env.DB.prepare("DELETE FROM vendor_password_resets WHERE token_hash = ?").bind(tokenHash).run();
+          console.error("Password reset email delivery failed:", await emailResponse.text());
+          return reply({ error: "We could not send the reset email right now. Please try again later." }, 502);
+        }
+        return reply({ message: "If this email belongs to a vendor account, a password reset link has been sent." });
+      }
+      if (action === "reset-password" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const token = String(body.token || "");
+        const password = String(body.password || "");
+        if (!token || password.length < 8) return reply({ error: "Use the reset link and enter a password of at least 8 characters." }, 400);
+        const tokenHash = await sha256Hex(token);
+        const reset = await env.DB.prepare("SELECT email FROM vendor_password_resets WHERE token_hash = ? AND expires_at > ?").bind(tokenHash, Date.now()).first();
+        if (!reset) return reply({ error: "This reset link is invalid or has expired. Request a new one." }, 400);
+        const account = await env.DB.prepare("SELECT shop_slug FROM vendor_accounts WHERE email = ?").bind(reset.email).first();
+        if (!account) return reply({ error: "This vendor account could not be found." }, 404);
+        const salt = randomHex(16);
+        const hash = await passwordHash(password, salt);
+        await env.DB.prepare("UPDATE vendor_accounts SET password_salt = ?, password_hash = ? WHERE email = ?").bind(salt, hash, reset.email).run();
+        await env.DB.prepare("DELETE FROM vendor_password_resets WHERE email = ?").bind(reset.email).run();
+        await env.DB.prepare("DELETE FROM vendor_sessions WHERE shop_slug = ?").bind(account.shop_slug).run();
+        return reply({ ok: true, email: reset.email });
+      }
       if (action === "logout" && request.method === "POST") {
         const token = readCookie(request, "oda_session");
         if (token) await env.DB.prepare("DELETE FROM vendor_sessions WHERE token_hash = ?").bind(await sha256Hex(token)).run();

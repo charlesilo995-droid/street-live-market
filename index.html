@@ -18,6 +18,26 @@
 .backdrop{display:none;position:fixed;inset:0;background:#000c;z-index:20;align-items:center;justify-content:center;padding:12px}.backdrop.show{display:flex}.modal{width:min(640px,100%);max-height:94vh;overflow:auto;background:#191814;border:1px solid #6e5b34;padding:21px;box-shadow:0 20px 80px #0009}.modal.wide{width:min(850px,100%)}.modalhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.modalhead h2{font:25px "Playfair Display";color:var(--gold2);margin:0}.x{border:1px solid var(--line);background:none;color:var(--text);font-size:20px;width:35px;height:35px}.field{display:grid;gap:6px;margin:11px 0}.field label{font-size:10px;text-transform:uppercase;letter-spacing:1.3px;color:var(--gold)}.field input,.field textarea,.field select{width:100%;padding:11px;background:#100f0d;border:1px solid var(--line);color:var(--text);border-radius:0;outline:none}.field textarea{min-height:70px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--gold)}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{padding:11px;border:1px solid #66552f;background:#282317;color:#d9c796;font-size:12px;margin:12px 0}.status{font-size:12px;color:var(--gold);margin:8px 0}.tabs{display:flex;gap:8px;margin:12px 0 18px}.tab{flex:1}.hidden{display:none!important}.cartrow,.dashrow,.adminrow{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:11px 0}.cartrow button,.dashrow button,.adminrow button{padding:6px 9px}.total{display:flex;justify-content:space-between;padding:15px 0;font-size:18px;color:var(--gold2)}.small{font-size:11px}.checkrow{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px;margin:10px 0}.checkrow input{accent-color:var(--gold)}.pill{font-size:10px;border:1px solid var(--line);padding:3px 7px;color:var(--gold2);white-space:nowrap}.adminrow{align-items:flex-start}.adminrow .grow{flex:1;min-width:0}.actionsInline{display:flex;gap:6px;flex-wrap:wrap}.dashboardTitle{font:22px "Playfair Display";color:var(--gold2);margin:4px 0 12px}.shareBox{background:#100f0d;border:1px solid var(--line);padding:12px;overflow-wrap:anywhere;font-size:12px;color:var(--gold2)}.center{text-align:center}
 @media(max-width:760px){.steps,.features{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.photo{height:175px}.shopHero{padding:20px;min-height:180px;flex-wrap:wrap}.heroHome{padding:28px}.cta{display:block}.cta .btn{margin-top:18px}}
 @media(max-width:480px){.nav{padding:11px 12px}.brand{font-size:15px}.wrap{padding:0 12px}.landing{padding:22px 0}.heroHome{padding:23px 18px}.heroHome p{font-size:14px}.trust{gap:10px}.section{padding:34px 0}.shopHero{padding:16px;gap:12px}.monogram{width:58px;height:58px;font-size:30px}.grid{gap:9px}.photo{height:130px}.pbody{padding:10px}.pbody h3{font-size:16px}.desc{font-size:11px}.price{font-size:15px}.btn{padding:9px 10px;font-size:10px}.two{grid-template-columns:1fr}.toolbar h2{font-size:22px}.modal{padding:16px}.shareline{align-items:flex-start}.actions{gap:5px}}
+
+/* WhatsApp Oda refined luxury storefront landing design */
+:root{--bg:#08080a;--panel:#101014;--panel2:#17171d;--gold:#d6b36a;--gold2:#ead5a2;--text:#f7f5f0;--muted:#a3a098;--line:rgba(255,255,255,.09)}
+html,body{max-width:100%;overflow-x:hidden}
+.nav{max-width:856px;padding:14px 18px}
+.wrap{max-width:856px}
+.landing{padding:22px 18px 64px}
+.heroHome{border:1px solid rgba(214,179,106,.34);border-radius:22px;padding:32px 24px;background:radial-gradient(circle at 85% 15%,rgba(214,179,106,.14),transparent 55%),linear-gradient(165deg,#141419 0%,#0b0b0e 100%)}
+.heroHome:after{right:-120px;top:-145px}
+.heroHome h1{font-weight:400;line-height:1.14;font-size:clamp(30px,6.5vw,46px);max-width:600px;color:var(--text)}
+.heroHome p{font-size:15px;color:var(--muted);max-width:540px}
+.heroActions .btn{border-radius:10px;padding:13px 20px}
+.heroActions .btn.gold{background:var(--gold);color:#08080a;border-color:var(--gold)}
+.heroActions .btn:not(.gold){background:var(--panel2);border-color:var(--line)}
+.trust{border-top:1px solid var(--line);padding-top:18px;gap:8px 18px}
+.sectionTitle{font-weight:400;line-height:1.18}
+.step,.feature{border-radius:14px;background:var(--panel);border-color:var(--line)}
+.cta{border-radius:18px;border-color:rgba(214,179,106,.34);background:linear-gradient(110deg,#211e17,#101014)}
+.btn{border-radius:10px}
+@media(max-width:480px){.landing{padding:22px 12px 48px}.heroHome{padding:26px 20px}.nav{padding:12px}.heroHome h1{font-size:clamp(30px,8vw,40px)}.trust{gap:9px 13px}.section{padding:34px 0}}
 </style>
 </head>
 <body>
@@ -25,29 +45,35 @@
 
 <main id="homePage" class="wrap landing">
 <section class="heroHome">
-<div class="eyebrow">A storefront of your own</div>
-<h1>Your products.<br>Your shop link.<br>Your customers.</h1>
-<p>Create a beautiful online shop in minutes. Add your products, share one link anywhere, and let customers order directly from you on WhatsApp.</p>
-<div class="heroActions"><button class="btn gold" id="startSelling">Create your free shop</button><button class="btn" id="howItWorks">See how it works</button></div>
-<div class="trust"><span>No website skills needed</span><span>Works on mobile</span><span>Customers shop without an account</span></div>
+  <div class="eyebrow">A storefront of your own</div>
+  <h1>Your products.<br>Your shop link.<br>Your customers.</h1>
+  <p>Launch a beautiful shop with one simple link. Add your products, share your storefront anywhere, and let customers browse and place orders directly with you on WhatsApp.</p>
+  <div class="heroActions">
+    <button class="btn gold" id="startSelling">Create your free shop</button>
+    <button class="btn" id="howItWorks">How it works</button>
+  </div>
+  <div class="trust"><span>Mobile-first shop pages</span><span>WhatsApp order checkout</span><span>No customer account needed</span></div>
 </section>
 <section class="section" id="how">
-<div class="eyebrow">Three simple steps</div><h2 class="sectionTitle">Start selling without the stress.</h2><p class="sectionLead">WhatsApp Oda gives every vendor one clean shop page. You manage your products; customers get a simple shopping experience.</p>
-<div class="steps">
-<article class="step"><div class="stepNo">01</div><h3>Create your shop</h3><p>Register with your email, add your shop name, WhatsApp number and location.</p></article>
-<article class="step"><div class="stepNo">02</div><h3>Add your products</h3><p>Upload product pictures, set prices and arrange your items into categories.</p></article>
-<article class="step"><div class="stepNo">03</div><h3>Share one link</h3><p>Post your shop link on WhatsApp, Instagram, Facebook, TikTok or anywhere customers find you.</p></article>
-</div>
+  <div class="eyebrow">Three simple steps</div>
+  <h2 class="sectionTitle">Your business, beautifully presented.</h2>
+  <p class="sectionLead">No complicated marketplace to manage. Every vendor gets one personal storefront showing only their own products.</p>
+  <div class="steps">
+    <article class="step"><div class="stepNo">01</div><h3>Create your shop</h3><p>Add your business name, location, WhatsApp number and delivery options.</p></article>
+    <article class="step"><div class="stepNo">02</div><h3>Show your products</h3><p>Upload clear product photos, descriptions, prices and available stock.</p></article>
+    <article class="step"><div class="stepNo">03</div><h3>Share one simple link</h3><p>Send your shop link to customers on WhatsApp, Instagram, Facebook or anywhere.</p></article>
+  </div>
 </section>
 <section class="section">
-<div class="eyebrow">Made for independent sellers</div><h2 class="sectionTitle">Everything stays simple.</h2>
-<div class="features">
-<article class="feature"><div class="symbol">✧</div><h3>Your own storefront</h3><p>Customers see only your shop and your products—not a confusing marketplace.</p></article>
-<article class="feature"><div class="symbol">▧</div><h3>Product pictures & prices</h3><p>Show your items clearly, add categories and update your catalogue whenever you need.</p></article>
-<article class="feature"><div class="symbol">◉</div><h3>WhatsApp orders</h3><p>Customers send their order details straight to your WhatsApp for confirmation.</p></article>
-</div>
+  <div class="eyebrow">Everything in one simple place</div>
+  <h2 class="sectionTitle">A cleaner way to sell online.</h2>
+  <div class="features">
+    <article class="feature"><div class="symbol">✧</div><h3>Your own storefront</h3><p>Customers see your shop, your brand and your products in one focused page.</p></article>
+    <article class="feature"><div class="symbol">▧</div><h3>Products made clear</h3><p>Show photos, prices, categories and stock without building a website yourself.</p></article>
+    <article class="feature"><div class="symbol">◉</div><h3>Orders on WhatsApp</h3><p>Customers submit their order and the order summary is sent to your WhatsApp.</p></article>
+  </div>
 </section>
-<section class="section"><div class="cta"><div><h2>Ready to open your shop?</h2><p>Set up your storefront and get your personal shop link.</p></div><button class="btn gold" id="bottomSignup">Start selling</button></div></section>
+<section class="section"><div class="cta"><div><h2>Ready to open your shop?</h2><p>Create your storefront and get your personal shop link.</p></div><button class="btn gold" id="bottomSignup">Create your shop</button></div></section>
 </main>
 
 <main id="storePage" class="wrap store hidden">

@@ -77,6 +77,12 @@ export async function onRequest(context) {
   const productId = segments[2] || "";
   if (slug === "auth") {
     try {
+      if (action === "referrals" && request.method === "GET") {
+        const sessionSlug = await sessionShop(request, env);
+        if (!sessionSlug) return reply({ error: "Please log in to view vendor referrals." }, 401);
+        const countRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM vendor_accounts WHERE referred_by_shop_slug = ?").bind(sessionSlug).first();
+        return reply({ shopSlug: sessionSlug, count: Number(countRow?.total || 0) });
+      }
       if (action === "me" && request.method === "GET") {
         const sessionSlug = await sessionShop(request, env);
         if (!sessionSlug) return reply({ authenticated: false }, 401);
@@ -147,6 +153,9 @@ export async function onRequest(context) {
         if (!name || !shopName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
           return reply({ error: "Enter your name, shop name, a valid email and a password of at least 8 characters." }, 400);
         }
+        const referralCode = cleanSlug(body.referralCode || "");
+        const referrer = referralCode ? await env.DB.prepare("SELECT shop_slug FROM vendor_accounts WHERE shop_slug = ?").bind(referralCode).first() : null;
+        const referredBy = referrer && referralCode !== "" ? referrer.shop_slug : null;
         const duplicate = await env.DB.prepare("SELECT id FROM vendor_accounts WHERE email = ?").bind(email).first();
         if (duplicate) return reply({ error: "This email already has a vendor account. Please log in." }, 409);
         const base = cleanSlug(shopName).slice(0,48) || "my-shop";
@@ -156,8 +165,8 @@ export async function onRequest(context) {
         const now = Date.now();
         await env.DB.prepare("INSERT INTO oda_shops (slug,name,bio,location,hours,whatsapp,delivery_fee,bank_details,pin_salt,pin_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
           .bind(slug, shopName, "Welcome to my shop.", "", "", whatsapp, 0, "", "", "", now, now).run();
-        await env.DB.prepare("INSERT INTO vendor_accounts (id,email,display_name,password_salt,password_hash,shop_slug,created_at) VALUES (?,?,?,?,?,?,?)")
-          .bind(crypto.randomUUID(), email, name, salt, hash, slug, now).run();
+        await env.DB.prepare("INSERT INTO vendor_accounts (id,email,display_name,password_salt,password_hash,shop_slug,created_at,referred_by_shop_slug) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(crypto.randomUUID(), email, name, salt, hash, slug, now, referredBy).run();
         return await createVendorSession(env, slug);
       }
       if (action === "login" && request.method === "POST") {

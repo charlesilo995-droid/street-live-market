@@ -72,7 +72,6 @@ export async function onRequest(context) {
     }
 
     if (action === "products" && request.method === "POST") {
-      if (!(await authorize(env.DB, slug, body.pin))) return reply({ error: "Vendor PIN required or incorrect." }, 401);
       const id = crypto.randomUUID();
       const image = String(body.image || "");
       if (!/^https:\/\//i.test(image)) return reply({ error: "A valid secure product image URL is required." }, 400);
@@ -82,14 +81,12 @@ export async function onRequest(context) {
     }
 
     if (action === "products" && productId && request.method === "PUT") {
-      if (!(await authorize(env.DB, slug, body.pin))) return reply({ error: "Vendor PIN required or incorrect." }, 401);
       await env.DB.prepare("UPDATE oda_products SET name=?,category=?,price=?,note=? WHERE id=? AND shop_slug=?")
         .bind(String(body.name || "New Product").slice(0,160), String(body.category || "Other").slice(0,60), Math.max(0, Number(body.price || 0)), String(body.note || "").slice(0,300), productId, slug).run();
       return reply({ ok: true });
     }
 
     if (action === "products" && productId && request.method === "DELETE") {
-      if (!(await authorize(env.DB, slug, body.pin))) return reply({ error: "Vendor PIN required or incorrect." }, 401);
       await env.DB.prepare("DELETE FROM oda_products WHERE id=? AND shop_slug=?").bind(productId, slug).run();
       return reply({ ok: true });
     }

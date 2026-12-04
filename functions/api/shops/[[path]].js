@@ -73,7 +73,8 @@ export async function onRequest(context) {
       const existing = await env.DB.prepare("SELECT slug FROM oda_shops WHERE slug = ?").bind(slug).first();
       if (existing) {
         if (!(await authorize(env.DB, slug, pin))) return reply({ error: "That vendor PIN is incorrect." }, 401);
-        return reply({ ok: true, existing: true });
+        const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM oda_products WHERE shop_slug = ?").bind(slug).first();
+        return reply({ ok: true, existing: true, productCount: Number(count?.total || 0) });
       }
       const shop = body.shop || {};
       const salt = crypto.randomUUID();

@@ -50,6 +50,15 @@ export async function onRequest(context) {
     }
 
     const body = await request.json().catch(() => ({}));
+    if (["POST", "PUT", "DELETE"].includes(request.method)) {
+      const shopAuth = await env.DB.prepare("SELECT pin_hash FROM oda_shops WHERE slug = ?").bind(slug).first();
+      const suppliedKey = String(body.vendorKey || "");
+      const digest = suppliedKey ? await crypto.subtle.digest("SHA-256", new TextEncoder().encode(suppliedKey)) : null;
+      const suppliedHash = digest ? Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("") : "";
+      if (!shopAuth || !shopAuth.pin_hash || suppliedHash !== shopAuth.pin_hash) {
+        return reply({ error: "Vendor access link is missing or invalid. Open your private vendor link." }, 403);
+      }
+    }
     const now = Date.now();
 
     if (request.method === "POST" && action === "claim") {

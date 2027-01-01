@@ -576,16 +576,23 @@
           const select=document.createElement("select");select.setAttribute("aria-label","Update order status");
           [["new","New"],["confirmed","Confirmed"],["processing","Processing"],["ready","Ready for pickup / dispatch"],["completed","Completed"],["cancelled","Cancelled"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;option.selected=(order.status||"new")===value;select.appendChild(option)});
           select.addEventListener("change",async()=>{
-            select.disabled=true;status.textContent="Updating status…";
+            const previousStatus=order.status||"new",nextStatus=select.value;
+            if(nextStatus==="cancelled"||nextStatus==="completed"){
+              const action=nextStatus==="cancelled"?"cancel this order":"mark this order as completed";
+              if(!window.confirm("Are you sure you want to "+action+"? You can still contact the customer on WhatsApp.")){select.value=previousStatus;return}
+            }
+            select.disabled=true;status.textContent="Saving status…";
             try{
-              const response=await fetch(API_URL+"/orders/"+encodeURIComponent(order.id),{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({status:select.value,vendorKey:VENDOR_KEY})});
+              const response=await fetch(API_URL+"/orders/"+encodeURIComponent(order.id),{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({status:nextStatus,vendorKey:VENDOR_KEY})});
               const result=await response.json().catch(()=>({}));
               if(!response.ok)throw new Error(result.error||"Status could not be updated.");
-              order.status=select.value;card.dataset.orderStatus=order.status;status.textContent="Status: "+orderStatusLabel(order.status);if(messageLink.isConnected)messageLink.href="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(makeOrderMessage());applyVendorOrderFilters();
-            }catch(error){status.textContent=error.message||"Update failed";select.value=order.status||"new"}
+              order.status=nextStatus;card.dataset.orderStatus=order.status;status.textContent="Status: "+orderStatusLabel(order.status);if(messageLink.isConnected)messageLink.href="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(makeOrderMessage());applyVendorOrderFilters();
+              showVendorOrderToast("Order #"+String(order.id||"").slice(0,8).toUpperCase()+" updated to "+orderStatusLabel(order.status)+".");
+            }catch(error){status.textContent=error.message||"Update failed";select.value=previousStatus}
             finally{select.disabled=false}
           });
-          bottom.append(status,select);card.appendChild(bottom);list.appendChild(card);
+          const updateHint=document.createElement("div");updateHint.className="vendor-order-meta";updateHint.textContent="Changing the status does not send a message automatically. Use the WhatsApp button above to notify the customer.";
+          bottom.append(status,select);card.append(bottom,updateHint);list.appendChild(card);
         });
       applyVendorOrderFilters();
        }catch(error){notice.textContent=error.message||"Could not load orders.";if(count)count.textContent="0"}

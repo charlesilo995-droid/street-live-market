@@ -304,6 +304,7 @@ export async function onRequest(context) {
 
     return reply({ error: "Route not found." }, 404);
   } catch (error) {
-    return reply({ error: "The shop service could not complete this request." }, 500);
+    console.error("Shop API route error:", error);
+    return reply({ error: "The shop service could not complete this request.", diagnostic: String(error?.message || error) }, 500);
   }
 }

@@ -417,9 +417,24 @@
     function renderBag(){const{subtotal,fee,total,count,lines}=getTotals(),area=document.getElementById("bagItemsArea");if(!lines.length){area.innerHTML='<p style="font-size:13px;color:var(--muted);padding:10px 0 14px">Your bag is empty. Add any product photo from the shop to start an order.</p>'}else{const ul=document.createElement("ul");ul.className="bag-list";lines.forEach(({p,qty,lineSum})=>{const li=document.createElement("li");li.className="bag-line";const info=document.createElement("div");info.style.cssText="min-width:0;display:flex;flex-direction:column;gap:4px";const name=document.createElement("span"),price=document.createElement("strong");name.textContent=p.name;price.textContent=fmtNGN(lineSum);info.append(name,price);const controls=document.createElement("div");controls.style.cssText="display:flex;align-items:center;gap:7px;flex-shrink:0";const minus=document.createElement("button"),quantity=document.createElement("span"),plus=document.createElement("button"),remove=document.createElement("button");minus.type=plus.type=remove.type="button";minus.className=plus.className="q-btn";minus.textContent="−";plus.textContent="+";remove.textContent="Remove";remove.style.cssText="border:0;background:transparent;color:var(--muted);font-size:11px;padding:6px";quantity.textContent=String(qty);quantity.style.cssText="font-size:12px;min-width:14px;text-align:center";minus.setAttribute("aria-label","Decrease "+p.name+" quantity");plus.setAttribute("aria-label","Increase "+p.name+" quantity");remove.setAttribute("aria-label","Remove "+p.name+" from bag");minus.addEventListener("click",()=>updateQty(p.id,-1));plus.addEventListener("click",()=>updateQty(p.id,1));remove.addEventListener("click",()=>updateQty(p.id,-qty));controls.append(minus,quantity,plus,remove);li.append(info,controls);ul.appendChild(li)});area.innerHTML="";area.appendChild(ul)}document.getElementById("bagSub").textContent=fmtNGN(subtotal);document.getElementById("bagDeliv").textContent=fmtNGN(fee);document.getElementById("bagTotal").textContent=fmtNGN(total);document.getElementById("dockTotal").textContent=fmtNGN(total);document.getElementById("dockCount").textContent=count+" item"+(count===1?"":"s")+" selected";document.getElementById("navBagCount").textContent=count}
     function renderVendorStudio(){
       const isPlaceholderName=name=>{const value=String(name||"").trim();return !value||/^(?:whatsapp image|img[_ -]?\d|file(?:[\s_-]|$)|image(?:[\s_-]|$)|video(?:[\s_-]|$)|\d{8,})/i.test(value)||/^[\d\s_-]+$/.test(value)};
-      const needsReview=state.products.filter(p=>isPlaceholderName(p.name));
+      const availableProducts=state.products.filter(p=>p.available!==false);
+      const needsReview=availableProducts.filter(p=>{
+        const name=String(p.name||"").trim();
+        const genericName=/^(?:product|new product|item|new item|untitled|test|sample|image|video)$/i.test(name);
+        const price=Number(p.price);
+        return isPlaceholderName(name)||genericName||!String(p.image||"").trim()||!Number.isFinite(price)||price<0;
+      });
+      const missingDetails=availableProducts.filter(p=>!String(p.note||"").trim());
       const notice=document.getElementById("productQualityNotice");
-      if(notice)notice.textContent=needsReview.length?needsReview.length+" of "+state.products.length+" products need a clear product name. Check that each price is correct; free products may remain at ₦0.":"Product names look complete. Double-check that every price is accurate before sharing your shop.";
+      if(notice){
+        if(needsReview.length){
+          notice.textContent=needsReview.length+" of "+availableProducts.length+" available products need attention before promotion: check for camera-file names, generic names, missing photos or invalid prices. Free products may correctly cost ₦0.";
+          notice.style.borderColor="rgba(248,113,113,.55)";
+        }else{
+          notice.textContent="All "+availableProducts.length+" available products passed the basic name, photo and price checks. "+(missingDetails.length?missingDetails.length+" could benefit from a short product description.":"Product descriptions are filled in.")+" Please confirm every detail is accurate.";
+          notice.style.borderColor="var(--gold-line)";
+        }
+      }
       const detailGaps=[];
       if(!String(state.shop.name||"").trim())detailGaps.push("shop name");
       if(!String(state.shop.bio||"").trim())detailGaps.push("a short shop description");
@@ -432,7 +447,8 @@
         {label:"WhatsApp contact is added",ok:String(state.shop.whatsapp||"").replace(/\\D/g,"").length>=8},
         {label:"Shop location is added",ok:!!String(state.shop.location||"").trim()},
         {label:"Opening hours are added",ok:!!String(state.shop.hours||"").trim()},
-        {label:"At least one product has a clear name and photo",ok:state.products.some(p=>!isPlaceholderName(p.name)&&!!String(p.image||"").trim())}
+        {label:"At least one product has a clear name and photo",ok:availableProducts.some(p=>!isPlaceholderName(p.name)&&!!String(p.image||"").trim())},
+        {label:"Available products pass basic name, photo and price checks",ok:needsReview.length===0&&availableProducts.length>0}
       ];
       const readyCount=readiness.filter(item=>item.ok).length;
       const score=document.getElementById("readinessScore"),bar=document.getElementById("readinessBar"),items=document.getElementById("readinessItems");

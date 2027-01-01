@@ -117,6 +117,34 @@ export async function onRequest(context) {
   const slug = cleanSlug(segments[0]);
   const action = segments[1] || "";
   const productId = segments[2] || "";
+  if (slug === "admin") {
+    try {
+      const configured = String(env.ODA_ADMIN_TOKEN || "");
+      const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (!configured || !supplied || await sha256Hex(supplied) !== await sha256Hex(configured)) {
+        return reply({ error: "Admin access denied." }, 401);
+      }
+      if (action === "reports" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT r.id,r.shop_slug,r.reason,r.details,r.status,r.created_at,s.name AS shop_name FROM oda_shop_reports r LEFT JOIN oda_shops s ON s.slug=r.shop_slug ORDER BY CASE r.status WHEN 'new' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END, r.created_at DESC LIMIT 200"
+        ).all();
+        return reply({ reports: results || [] });
+      }
+      if (action === "reports" && request.method === "PATCH" && productId) {
+        const body = await request.json().catch(() => ({}));
+        const status = String(body.status || "");
+        if (!["new","reviewing","resolved","dismissed"].includes(status)) return reply({ error: "Choose a valid report status." }, 400);
+        const result = await env.DB.prepare("UPDATE oda_shop_reports SET status = ? WHERE id = ?").bind(status, productId).run();
+        if (!result.meta?.changes) return reply({ error: "Report not found." }, 404);
+        return reply({ ok: true, status });
+      }
+      return reply({ error: "Admin route not found." }, 404);
+    } catch (error) {
+      console.error("Admin report service error:", error?.message || error);
+      return reply({ error: "Could not load the report service. Please try again." }, 500);
+    }
+  }
+
   if (slug === "auth") {
     try {
       if (action === "referrals" && request.method === "GET") {

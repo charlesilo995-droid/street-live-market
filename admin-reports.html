@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ODA Admin · Report Review</title>
+<style>
+:root{color-scheme:dark;--bg:#09090b;--card:#151519;--line:#29282b;--gold:#d6b36a;--muted:#a6a3a0;--text:#f5f2ec}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,system-ui,-apple-system,sans-serif}main{max-width:900px;margin:0 auto;padding:28px 16px 60px}.brand{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.16em}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 22px}h1{font-size:25px;line-height:1.2;margin:0}p{color:var(--muted)}.panel,.report{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;margin:12px 0}.row{display:flex;gap:9px;flex-wrap:wrap}input,select,button{font:inherit;border-radius:10px;min-height:44px}input,select{background:#0e0e11;color:var(--text);border:1px solid #3a3837;padding:10px 12px;width:100%}button{border:0;padding:10px 15px;background:var(--gold);color:#111;font-weight:750;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.login-row input{flex:1;min-width:190px}.muted{color:var(--muted);font-size:12px}.error{color:#ff8b8b}.success{color:#a8e5b6}.report h2{font-size:16px;margin:0 0 5px}.meta{font-size:12px;color:var(--muted);margin-bottom:10px}.detail{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e0e11;border-radius:10px;padding:12px;margin:10px 0}.status-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.status-row select{width:auto;min-width:145px}.pill{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--gold)}.empty{text-align:center;padding:35px 12px;color:var(--muted)}@media(min-width:620px){.report{padding:20px}.head h1{font-size:30px}}
+</style>
+</head>
+<body><main>
+<div class="brand">WHATSAPP ODA · PRIVATE ADMIN</div>
+<header class="head"><h1>Shop reports</h1><button id="refresh" type="button" hidden>Refresh</button></header>
+<section class="panel" id="loginPanel">
+<p>Enter the private admin access key to review customer reports. This page is not visible from public shop pages.</p>
+<form id="loginForm" class="row login-row"><input id="adminKey" type="password" autocomplete="off" placeholder="Admin access key" required><button type="submit">Unlock reports</button></form>
+<p id="loginMessage" class="muted" role="status"></p>
+</section>
+<section id="dashboard" hidden><div class="panel"><div id="summary" class="muted">Loading reports…</div><div id="message" role="status"></div></div><div id="reports"></div></section>
+</main>
+<script>
+let adminKey="";
+const api="/api/shops/admin/reports";
+const $=id=>document.getElementById(id);
+async function request(path,options={}){const response=await fetch(path,{...options,headers:{"Authorization":"Bearer "+adminKey,"Content-Type":"application/json",...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Request failed.");return data}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function date(value){try{return new Date(Number(value)).toLocaleString()}catch{return "Date unavailable"}}
+async function loadReports(){ $("summary").textContent="Loading reports…";$("reports").innerHTML="";try{const data=await request(api);const reports=data.reports||[];$("summary").textContent=reports.length+" report"+(reports.length===1?"":"s")+" · Latest 200";if(!reports.length){$("reports").innerHTML='<div class="panel empty">No customer reports have been submitted yet.</div>';return} $("reports").innerHTML=reports.map(r=>'<article class="report"><div class="pill">'+esc(r.status)+'</div><h2>'+esc(r.reason)+'</h2><div class="meta">'+esc(r.shop_name||r.shop_slug)+' · '+esc(r.shop_slug)+' · '+esc(date(r.created_at))+'</div><div class="detail">'+esc(r.details)+'</div><div class="status-row"><label class="muted" for="status-'+esc(r.id)+'">Review status</label><select id="status-'+esc(r.id)+'"><option value="new" '+(r.status==="new"?"selected":"")+'>New</option><option value="reviewing" '+(r.status==="reviewing"?"selected":"")+'>Reviewing</option><option value="resolved" '+(r.status==="resolved"?"selected":"")+'>Resolved</option><option value="dismissed" '+(r.status==="dismissed"?"selected":"")+'>Dismissed</option></select><button type="button" data-save="'+esc(r.id)+'">Save status</button></div></article>').join("");document.querySelectorAll("[data-save]").forEach(button=>button.addEventListener("click",async()=>{const id=button.dataset.save;button.disabled=true;button.textContent="Saving…";try{await request(api+"/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status:$("status-"+id).value})});$("message").className="success";$("message").textContent="Report status updated.";await loadReports()}catch(error){$("message").className="error";$("message").textContent=error.message}finally{button.disabled=false;button.textContent="Save status"}}))}catch(error){$("summary").textContent="Could not load reports."; $("message").className="error";$("message").textContent=error.message;if(error.message==="Admin access denied."){adminKey="";$("dashboard").hidden=true;$("loginPanel").hidden=false}}}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();adminKey=$("adminKey").value.trim();$("loginMessage").textContent="Checking access…";try{await loadReports();if(!$("message").classList.contains("error")||$("message").textContent!=="Admin access denied."){$("loginPanel").hidden=true;$("dashboard").hidden=false;$("refresh").hidden=false;$("adminKey").value=""}}catch(error){$("loginMessage").textContent=error.message}});
+$("refresh").addEventListener("click",loadReports);
+</script></body></html>

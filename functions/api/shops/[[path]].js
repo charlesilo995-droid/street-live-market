@@ -9,6 +9,47 @@ function reply(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), { status, headers: { ...cors, ...extraHeaders } });
 }
 
+async function sendVendorOrderWhatsApp(env, shop, order) {
+  const token = String(env.WHATSAPP_ACCESS_TOKEN || "");
+  const phoneNumberId = String(env.WHATSAPP_PHONE_NUMBER_ID || "");
+  const templateName = String(env.WHATSAPP_TEMPLATE_NAME || "new_order_alert");
+  const language = String(env.WHATSAPP_TEMPLATE_LANGUAGE || "en");
+  const recipient = String(shop.whatsapp || "").replace(/\\D/g, "");
+  if (!token || !phoneNumberId || !recipient || !/^\\d{8,15}$/.test(recipient)) return false;
+  try {
+    const response = await fetch("https://graph.facebook.com/v27.0/" + encodeURIComponent(phoneNumberId) + "/messages", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: recipient,
+        type: "template",
+        template: {
+          name: templateName,
+          language: { code: language },
+          components: [{
+            type: "body",
+            parameters: [
+              { type: "text", text: String(order.orderNumber) },
+              { type: "text", text: String(order.customerName).slice(0, 100) },
+              { type: "text", text: "NGN " + Number(order.total).toLocaleString("en-NG") }
+            ]
+          }]
+        }
+      })
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.error("WhatsApp order alert failed:", response.status, detail.slice(0, 500));
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("WhatsApp order alert error:", error?.message || error);
+    return false;
+  }
+}
+
 async function sha256Hex(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
@@ -217,7 +258,7 @@ export async function onRequest(context) {
       const requestedItems = Array.isArray(body.items) ? body.items.slice(0,30) : [];
       if (!customerName || !requestedItems.length) return reply({ error: "Customer name and at least one product are required." }, 400);
       if (deliveryMethod === "Delivery" && !deliveryAddress) return reply({ error: "A delivery address is required." }, 400);
-      const shop = await env.DB.prepare("SELECT delivery_fee FROM oda_shops WHERE slug = ?").bind(slug).first();
+      const shop = await env.DB.prepare("SELECT delivery_fee,whatsapp,name FROM oda_shops WHERE slug = ?").bind(slug).first();
       if (!shop) return reply({ error: "This shop could not be found." }, 404);
       const items = [];
       let subtotal = 0;
@@ -239,7 +280,10 @@ export async function onRequest(context) {
       const now = Date.now();
       await env.DB.prepare("INSERT INTO oda_orders (id,shop_slug,customer_name,customer_phone,delivery_method,delivery_address,note,items_json,subtotal,delivery_fee,total,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'new',?,?)")
         .bind(id, slug, customerName, customerPhone, deliveryMethod, deliveryAddress, note, JSON.stringify(items), subtotal, deliveryFee, total, now, now).run();
-      return reply({ ok: true, order: { id, orderNumber: id.slice(0,8).toUpperCase(), items, subtotal, deliveryFee, total, status: "new", createdAt: now } }, 201);
+      const order = { id, orderNumber: id.slice(0,8).toUpperCase(), customerName, items, subtotal, deliveryFee, total, status: "new", createdAt: now };
+      // Notifications are best-effort: a WhatsApp API issue must never undo a saved order.
+      await sendVendorOrderWhatsApp(env, shop, order);
+      return reply({ ok: true, order: { ...order, customerName: undefined } }, 201);
     }
 
     const body = await request.json().catch(() => ({}));

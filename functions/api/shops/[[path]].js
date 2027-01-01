@@ -433,8 +433,15 @@ export async function onRequest(context) {
     }
 
     if (action === "products" && productId && request.method === "PUT") {
-      await env.DB.prepare("UPDATE oda_products SET name=?,category=?,price=?,note=?,is_available=? WHERE id=? AND shop_slug=?")
-        .bind(String(body.name || "New Product").slice(0,160), String(body.category || "Other").slice(0,60), Math.max(0, Number(body.price || 0)), String(body.note || "").slice(0,300), body.available === false ? 0 : 1, productId, slug).run();
+      const productName = String(body.name || "").trim().slice(0,160);
+      const placeholderName = !productName || /^(?:whatsapp image|img[_ -]?\\d|file(?:[\\s_-]|$)|image(?:[\\s_-]|$)|video(?:[\\s_-]|$)|\\d{8,})/i.test(productName) || /^[\\d\\s_-]+$/.test(productName);
+      const available = body.available !== false;
+      if (available && placeholderName) return reply({ error: "Add the real product name before making this item available. Camera filenames cannot be used as product names." }, 400);
+      const price = Number(body.price);
+      if (!Number.isFinite(price) || price < 0) return reply({ error: "Enter a valid product price." }, 400);
+      const result = await env.DB.prepare("UPDATE oda_products SET name=?,category=?,price=?,note=?,is_available=? WHERE id=? AND shop_slug=?")
+        .bind(productName || "New Product", String(body.category || "Other").slice(0,60), price, String(body.note || "").slice(0,300), available ? 1 : 0, productId, slug).run();
+      if (!result.meta?.changes) return reply({ error: "Product not found in this shop." }, 404);
       return reply({ ok: true });
     }
 

@@ -195,8 +195,54 @@ export async function onRequest(context) {
       return reply({ shop: safeShop(shop), products: results.map(safeProduct) });
     }
 
+    if (request.method === "GET" && action === "orders") {
+      const sessionSlug = await sessionShop(request, env);
+      const suppliedKey = String(url.searchParams.get("vendorKey") || "");
+      const shopAuth = await env.DB.prepare("SELECT pin_hash FROM oda_shops WHERE slug = ?").bind(slug).first();
+      const suppliedHash = suppliedKey ? await sha256Hex(suppliedKey) : "";
+      const legacyAuthorized = !!(shopAuth && shopAuth.pin_hash && suppliedHash === shopAuth.pin_hash);
+      if (sessionSlug !== slug && !legacyAuthorized) return reply({ error: "Please log in to view this shop's orders." }, 403);
+      const { results } = await env.DB.prepare("SELECT * FROM oda_orders WHERE shop_slug = ? ORDER BY created_at DESC LIMIT 100").bind(slug).all();
+      return reply({ orders: results.map(row => ({...row, items: JSON.parse(row.items_json || "[]")})) });
+    }
+
+    if (request.method === "POST" && action === "orders") {
+      const body = await request.json().catch(() => ({}));
+      const customerName = String(body.customerName || "").trim().slice(0,100);
+      const customerPhone = String(body.customerPhone || "").trim().slice(0,32);
+      const deliveryMethod = body.deliveryMethod === "Pickup" ? "Pickup" : "Delivery";
+      const deliveryAddress = String(body.deliveryAddress || "").trim().slice(0,300);
+      const note = String(body.note || "").trim().slice(0,500);
+      const requestedItems = Array.isArray(body.items) ? body.items.slice(0,30) : [];
+      if (!customerName || !requestedItems.length) return reply({ error: "Customer name and at least one product are required." }, 400);
+      if (deliveryMethod === "Delivery" && !deliveryAddress) return reply({ error: "A delivery address is required." }, 400);
+      const shop = await env.DB.prepare("SELECT delivery_fee FROM oda_shops WHERE slug = ?").bind(slug).first();
+      if (!shop) return reply({ error: "This shop could not be found." }, 404);
+      const items = [];
+      let subtotal = 0;
+      for (const requested of requestedItems) {
+        const productId = String(requested?.productId || "").slice(0,80);
+        const quantity = Math.max(0, Math.min(99, Math.floor(Number(requested?.quantity || 0))));
+        if (!productId || quantity < 1) return reply({ error: "One of the order items is invalid." }, 400);
+        const product = await env.DB.prepare("SELECT id,name,price FROM oda_products WHERE id = ? AND shop_slug = ?").bind(productId, slug).first();
+        if (!product) return reply({ error: "A selected product is no longer available. Please refresh the shop and try again." }, 409);
+        const unitPrice = Math.max(0, Number(product.price || 0));
+        const lineTotal = unitPrice * quantity;
+        subtotal += lineTotal;
+        items.push({ productId, name: product.name, quantity, unitPrice, lineTotal });
+      }
+      if (!Number.isSafeInteger(subtotal)) return reply({ error: "The order total is too large." }, 400);
+      const deliveryFee = deliveryMethod === "Delivery" ? Math.max(0, Number(shop.delivery_fee || 0)) : 0;
+      const total = subtotal + deliveryFee;
+      const id = crypto.randomUUID();
+      const now = Date.now();
+      await env.DB.prepare("INSERT INTO oda_orders (id,shop_slug,customer_name,customer_phone,delivery_method,delivery_address,note,items_json,subtotal,delivery_fee,total,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'new',?,?)")
+        .bind(id, slug, customerName, customerPhone, deliveryMethod, deliveryAddress, note, JSON.stringify(items), subtotal, deliveryFee, total, now, now).run();
+      return reply({ ok: true, order: { id, orderNumber: id.slice(0,8).toUpperCase(), items, subtotal, deliveryFee, total, status: "new", createdAt: now } }, 201);
+    }
+
     const body = await request.json().catch(() => ({}));
-    if (["POST", "PUT", "DELETE"].includes(request.method)) {
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
       const authorizedSlug = await sessionShop(request, env);
       const shopAuth = await env.DB.prepare("SELECT pin_hash FROM oda_shops WHERE slug = ?").bind(slug).first();
       const suppliedKey = String(body.vendorKey || "");
@@ -218,6 +264,15 @@ export async function onRequest(context) {
       await env.DB.prepare("INSERT INTO oda_shops (slug,name,bio,location,hours,whatsapp,delivery_fee,bank_details,pin_salt,pin_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(slug, String(shop.name || "My Shop").slice(0,120), String(shop.bio || "").slice(0,1000), String(shop.location || "").slice(0,180), String(shop.hours || "").slice(0,120), String(shop.whatsapp || "").replace(/[^0-9+]/g,"").slice(0,24), Math.max(0, Number(shop.deliveryFee || 0)), String(shop.bankDetails || "").slice(0,240), "", "", now, now).run();
       return reply({ ok: true, existing: false }, 201);
+    }
+
+    if (request.method === "PATCH" && action === "orders" && productId) {
+      const status = String(body.status || "");
+      const allowedStatuses = ["new", "confirmed", "processing", "ready", "completed", "cancelled"];
+      if (!allowedStatuses.includes(status)) return reply({ error: "Choose a valid order status." }, 400);
+      const result = await env.DB.prepare("UPDATE oda_orders SET status=?,updated_at=? WHERE id=? AND shop_slug=?").bind(status, Date.now(), productId, slug).run();
+      if (!result.meta?.changes) return reply({ error: "Order not found." }, 404);
+      return reply({ ok: true, status });
     }
 
     if (request.method === "PUT" && !action) {

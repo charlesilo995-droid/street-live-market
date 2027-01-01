@@ -96,7 +96,7 @@ function safeShop(row) {
   return {
     slug: shop.slug, name: shop.name, bio: shop.bio || "", location: shop.location || "",
     hours: shop.hours || "", whatsapp: shop.whatsapp || "", deliveryFee: Number(shop.delivery_fee || 0),
-    bankDetails: shop.bank_details || ""
+    bankDetails: shop.bank_details || "", verified: Number(shop.is_verified || 0) === 1
   };
 }
 
@@ -123,6 +123,18 @@ export async function onRequest(context) {
       const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       if (!configured || !supplied || await sha256Hex(supplied) !== await sha256Hex(configured)) {
         return reply({ error: "Admin access denied." }, 401);
+      }
+      if (action === "verifications" && request.method === "GET") {
+        const { results } = await env.DB.prepare("SELECT v.shop_slug,v.business_type,v.website,v.social_profile,v.notes,v.status,v.submitted_at,v.reviewed_at,v.admin_note,s.name AS shop_name,s.location,s.whatsapp FROM oda_vendor_verifications v LEFT JOIN oda_shops s ON s.slug=v.shop_slug ORDER BY CASE v.status WHEN 'pending' THEN 0 WHEN 'verified' THEN 1 ELSE 2 END,v.submitted_at DESC LIMIT 200").all();
+        return reply({ verifications: results || [] });
+      }
+      if (action === "verifications" && request.method === "PATCH" && productId) {
+        const body = await request.json().catch(() => ({}));
+        const status = String(body.status || "");
+        if (!["verified","rejected","pending"].includes(status)) return reply({ error: "Choose a valid verification status." }, 400);
+        const result = await env.DB.prepare("UPDATE oda_vendor_verifications SET status=?,reviewed_at=?,admin_note=? WHERE shop_slug=?").bind(status,status === "pending" ? null : Date.now(),String(body.adminNote || "").slice(0,500),productId).run();
+        if (!result.meta?.changes) return reply({ error: "Verification request not found." }, 404);
+        return reply({ ok: true, status });
       }
       if (action === "reports" && request.method === "GET") {
         const { results } = await env.DB.prepare(
@@ -152,6 +164,27 @@ export async function onRequest(context) {
         if (!sessionSlug) return reply({ error: "Please log in to view vendor referrals." }, 401);
         const countRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM vendor_accounts WHERE referred_by_shop_slug = ?").bind(sessionSlug).first();
         return reply({ shopSlug: sessionSlug, count: Number(countRow?.total || 0) });
+      }
+      if (action === "verification" && request.method === "GET") {
+        const sessionSlug = await sessionShop(request, env);
+        if (!sessionSlug) return reply({ error: "Please log in to manage verification." }, 401);
+        const row = await env.DB.prepare("SELECT shop_slug,business_type,website,social_profile,notes,status,submitted_at,reviewed_at,admin_note FROM oda_vendor_verifications WHERE shop_slug=?").bind(sessionSlug).first();
+        return reply({ verification: row || null });
+      }
+      if (action === "verification" && request.method === "POST") {
+        const sessionSlug = await sessionShop(request, env);
+        if (!sessionSlug) return reply({ error: "Please log in to submit verification." }, 401);
+        const body = await request.json().catch(() => ({}));
+        const businessType = String(body.businessType || "").trim().slice(0,80);
+        const website = String(body.website || "").trim().slice(0,240);
+        const socialProfile = String(body.socialProfile || "").trim().slice(0,240);
+        const notes = String(body.notes || "").trim().slice(0,600);
+        if (!businessType) return reply({ error: "Tell us what kind of business this shop operates." }, 400);
+        for (const value of [website,socialProfile]) { if (value && !value.toLowerCase().startsWith("https://")) return reply({ error: "Website and social profile links must start with https://." }, 400); }
+        const existing = await env.DB.prepare("SELECT status FROM oda_vendor_verifications WHERE shop_slug=?").bind(sessionSlug).first();
+        if (existing?.status === "verified") return reply({ error: "This shop is already verified." }, 409);
+        await env.DB.prepare("INSERT INTO oda_vendor_verifications (shop_slug,business_type,website,social_profile,notes,status,submitted_at,reviewed_at,admin_note) VALUES (?,?,?,?,?,'pending',?,NULL,'') ON CONFLICT(shop_slug) DO UPDATE SET business_type=excluded.business_type,website=excluded.website,social_profile=excluded.social_profile,notes=excluded.notes,status='pending',submitted_at=excluded.submitted_at,reviewed_at=NULL,admin_note=''").bind(sessionSlug,businessType,website,socialProfile,notes,Date.now()).run();
+        return reply({ ok: true, status: "pending", message: "Your request has been submitted for review." }, 201);
       }
       if (action === "me" && request.method === "GET") {
         const sessionSlug = await sessionShop(request, env);
@@ -259,7 +292,7 @@ export async function onRequest(context) {
 
   try {
     if (request.method === "GET" && !action) {
-      const shop = await env.DB.prepare("SELECT * FROM oda_shops WHERE slug = ?").bind(slug).first();
+      const shop = await env.DB.prepare("SELECT s.*,CASE WHEN v.status = 'verified' THEN 1 ELSE 0 END AS is_verified FROM oda_shops s LEFT JOIN oda_vendor_verifications v ON v.shop_slug=s.slug WHERE s.slug = ?").bind(slug).first();
       if (!shop) return reply({ shop: null, products: [] });
       const { results } = await env.DB.prepare("SELECT * FROM oda_products WHERE shop_slug = ? ORDER BY created_at DESC").bind(slug).all();
       return reply({ shop: safeShop(shop), products: results.map(safeProduct) });

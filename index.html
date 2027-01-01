@@ -186,6 +186,12 @@
     }
 
   
+    .report-intro{font-size:12px;line-height:1.65;color:var(--muted);margin:12px 0}
+    .report-form{padding-top:6px}
+    .report-form textarea{resize:vertical;min-height:110px}
+    .report-submit{width:100%;min-height:46px;margin-top:4px}
+    .report-privacy{font-size:11px;color:var(--muted);margin:8px 0 12px}
+    .report-honey{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
     .oda-footer{margin:30px auto 90px;padding:24px 18px 20px;max-width:900px;border-top:1px solid var(--line);text-align:center;color:var(--muted)}
     .footer-brand{font-family:Georgia,serif;letter-spacing:2px;color:var(--gold-bright);font-size:16px}
     .footer-brand span{display:block;margin-top:5px;font:11px sans-serif;letter-spacing:.4px;color:var(--muted)}
@@ -241,7 +247,7 @@
     <div id="storefrontView">
       <section class="shop-hero"><div class="eyebrow">Vendor storefront</div><h1 id="dispShopName">Devwiz Luxury &amp; Gadgets</h1><p class="shop-bio" id="dispShopBio">Browse the collection and order directly from this vendor.</p><div class="shop-meta"><div><strong>Location:</strong> <span id="dispLocation">Port Harcourt / Enugu, Nigeria</span></div><div><strong>Hours:</strong> <span id="dispHours">8:00 AM – 8:30 PM</span></div></div><div class="hero-btns"><button type="button" class="btn-gold contact-vendor-btn" id="contactVendorBtn">Contact Vendor</button></div></section>
       <section class="collection-section"><div class="collection-title-row"><div><div class="eyebrow">Curated for you</div><h2 class="collection-title">Shop the collection</h2></div><span class="collection-count" id="dispItemCount">0 items</span></div><div class="filter-strip" id="filterStrip"></div><div class="catalog-head"><span>Choose products and add them to your bag</span><span id="visibleCountLabel">0 products</span></div><main class="product-grid" id="customerGrid"></main></section>
-      <section class="share-shop-card"><div><div class="eyebrow">Share this storefront</div><h3>Share this shop</h3><p>Send this link to friends and customers so they can browse the collection.</p></div><button type="button" class="btn-outline" id="copyShopUrlBtn">Copy shop link</button></section>
+      <section class="share-shop-card"><div><div class="eyebrow">Share this storefront</div><h3>Share this shop</h3><p>Send this link to friends and customers so they can browse the collection.</p></div><button type="button" class="btn-outline" id="copyShopUrlBtn">Copy shop link</button><button type="button" class="btn-outline" id="openShopReportBtn">Report this shop</button></section>
     </div>
     <div id="vendorView" class="hidden"><section class="ws-panel"><div class="ws-top"><div><h2>Vendor Product &amp; Shop Studio</h2><p style="font-size:12px;color:var(--muted)">Upload 10 to 25+ product photos from your phone so buyers see your full market.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-outline" id="copyVendorPublicLinkBtn">Copy Public Shop Link</button><button type="button" class="btn-gold" id="backToShopBtn">View Live Shop</button></div></div>
       <section id="vendorReferralPanel" style="margin:0 0 18px;padding:16px;border:1px solid var(--gold-line);border-radius:14px;background:linear-gradient(145deg,rgba(214,179,106,.10),rgba(24,24,32,.65))"><div class="eyebrow">Grow the vendor community</div><h3 style="font-family:Georgia,serif;font-size:19px;font-weight:400;margin-bottom:5px">Refer a Vendor</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px">Share your personal link with someone who wants to open a shop on WHATSAPP ODA. Only completed vendor registrations count—not customer visits.</p><div class="field" style="margin-bottom:8px"><label for="vendorReferralLink">Your vendor invitation link</label><input id="vendorReferralLink" type="text" readonly style="width:100%;background:var(--surface-2);border:1px solid var(--line);color:var(--text);padding:11px;border-radius:9px;font-size:12px"></div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><button type="button" class="btn-gold" id="copyVendorReferralBtn">Copy Invitation Link</button><strong style="font-size:13px;color:var(--gold-bright)"><span id="vendorReferralCount">0</span> vendors referred</strong></div><p id="vendorReferralStatus" style="font-size:11px;color:var(--muted);margin-top:9px">Your referrals are counted when a new vendor successfully creates an account.</p></section>
@@ -274,8 +280,42 @@
       <div id="odaInfoBody" class="oda-info-body"></div>
     </div>
   </div>
+  <div id="shopReportModal" class="oda-info-modal hidden" role="dialog" aria-modal="true" aria-labelledby="shopReportTitle">
+    <div class="oda-info-card">
+      <div class="oda-info-head"><h2 id="shopReportTitle">Report this shop</h2><button type="button" id="closeShopReportBtn" aria-label="Close">×</button></div>
+      <p class="report-intro">Tell us what looks wrong. Your report is private and is not shown on the storefront. Do not include passwords, bank PINs or other sensitive information.</p>
+      <form id="shopReportForm" class="report-form">
+        <div class="field"><label for="shopReportReason">What are you reporting?</label><select id="shopReportReason" required><option value="">Choose a reason</option><option>Fake or misleading shop information</option><option>Suspicious product or listing</option><option>Impersonation or stolen images</option><option>Scam or payment concern</option><option>Harassment or unsafe content</option><option>Other</option></select></div>
+        <div class="field"><label for="shopReportDetails">What happened?</label><textarea id="shopReportDetails" rows="4" maxlength="800" required placeholder="Describe the issue (at least 10 characters)"></textarea></div>
+        <div class="report-honey" aria-hidden="true"><label for="shopReportWebsite">Leave this field empty</label><input id="shopReportWebsite" type="text" tabindex="-1" autocomplete="off"></div>
+        <p class="report-privacy">No name, phone number or email is required to submit a report.</p>
+        <div id="shopReportMessage" class="msg-box" role="status" aria-live="polite"></div>
+        <button type="submit" class="btn-gold report-submit" id="submitShopReportBtn">Send private report</button>
+      </form>
+    </div>
+  </div>
   <script>
 
+    const shopReportModal=document.getElementById("shopReportModal");
+    function closeShopReport(){shopReportModal.classList.add("hidden")}
+    document.getElementById("openShopReportBtn").addEventListener("click",()=>{document.getElementById("shopReportMessage").className="msg-box";document.getElementById("shopReportForm").reset();shopReportModal.classList.remove("hidden")});
+    document.getElementById("closeShopReportBtn").addEventListener("click",closeShopReport);
+    shopReportModal.addEventListener("click",event=>{if(event.target===shopReportModal)closeShopReport()});
+    document.getElementById("shopReportForm").addEventListener("submit",async event=>{
+      event.preventDefault();
+      const button=document.getElementById("submitShopReportBtn"),message=document.getElementById("shopReportMessage");
+      const reason=document.getElementById("shopReportReason").value,details=document.getElementById("shopReportDetails").value.trim(),website=document.getElementById("shopReportWebsite").value;
+      if(details.length<10){message.className="msg-box err";message.textContent="Please add a little more detail before sending.";return}
+      button.disabled=true;button.textContent="Sending securely…";message.className="msg-box";
+      try{
+        const response=await fetch("/api/shops/"+encodeURIComponent(SHOP_SLUG)+"/reports",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason,details,website})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(result.error||"Your report could not be sent. Please try again.");
+        message.className="msg-box ok";message.textContent="Thank you. Your report has been submitted privately.";
+        document.getElementById("shopReportForm").reset();
+      }catch(error){message.className="msg-box err";message.textContent=error.message||"Could not send your report."}
+      finally{button.disabled=false;button.textContent="Send private report"}
+    });
     const odaInfoContent={
       about:{title:"About WhatsApp ODA",html:"<p>WhatsApp ODA helps small businesses create a simple online storefront, display their products and share one shop link with customers.</p><h3>How it works</h3><p>Vendors manage their shop details and product listings. Customers browse a shop, add products to their bag and can send an order enquiry to the vendor through WhatsApp.</p><h3>Our approach</h3><p>We aim to make online product discovery and direct customer contact simpler for independent vendors.</p>"},
       contact:{title:"Contact",html:"<p>For questions about a product, price, delivery, availability or an order, use the <strong>Contact Vendor</strong> button on that vendor's storefront. Orders and enquiries are handled directly by the vendor.</p><p>WhatsApp ODA provides the storefront service; it does not act as the seller or delivery provider for products listed by vendors.</p>"},

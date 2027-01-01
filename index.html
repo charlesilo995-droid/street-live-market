@@ -499,7 +499,28 @@
           content.appendChild(preview);modal.classList.remove("hidden");document.body.style.overflow="hidden";document.getElementById("vendorMediaPreviewClose").focus();
         };
         thumb.addEventListener("click",openMediaPreview);thumb.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openMediaPreview()}});
-        row.querySelector(".v-thumb-wrap").appendChild(thumb);
+        const mediaTools=document.createElement("div");mediaTools.style.cssText="display:grid;gap:5px;justify-items:center;min-width:0";
+        const replaceMediaBtn=document.createElement("button");replaceMediaBtn.type="button";replaceMediaBtn.className="btn-outline";replaceMediaBtn.textContent="Change photo";replaceMediaBtn.style.cssText="font-size:10px;padding:6px 7px;white-space:nowrap";
+        const replaceMediaInput=document.createElement("input");replaceMediaInput.type="file";replaceMediaInput.accept="image/*,video/*";replaceMediaInput.hidden=true;replaceMediaInput.setAttribute("aria-label","Choose replacement photo or video for "+(p.name||"product"));
+        replaceMediaBtn.addEventListener("click",()=>replaceMediaInput.click());
+        replaceMediaInput.addEventListener("change",async()=>{
+          const file=replaceMediaInput.files&&replaceMediaInput.files[0];replaceMediaInput.value="";if(!file)return;
+          const video=isVideoUpload(file),maxBytes=video?100*1024*1024:10*1024*1024;
+          if(!(file.type.startsWith("image/")||video)){status.textContent="Choose an image or video file.";status.classList.add("is-error");return}
+          if(file.size>maxBytes){status.textContent="File too large. Maximum: "+(video?"100 MB for video.":"10 MB for photo.");status.classList.add("is-error");return}
+          replaceMediaBtn.disabled=true;replaceMediaBtn.textContent="Uploading…";status.textContent="Uploading replacement media…";
+          try{
+            const uploaded=await uploadToCloudinary(file);
+            const payload={...p,image:uploaded.url,mediaType:uploaded.mediaType};
+            const response=await fetch(API_URL+"/products/"+encodeURIComponent(p.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,vendorKey:VENDOR_KEY})});
+            const result=await response.json().catch(()=>({}));
+            if(!response.ok)throw new Error(result.error||"The replacement could not be saved (HTTP "+response.status+").");
+            const currentIndex=state.products.findIndex(item=>String(item.id)===String(p.id));
+            if(currentIndex>=0)state.products[currentIndex]={...state.products[currentIndex],image:uploaded.url,mediaType:uploaded.mediaType};
+            saveState();renderShopHeader();renderFilters();renderCustomerGrid();renderVendorStudio();
+          }catch(error){status.textContent=error.message||"Replacement failed. Please try again.";status.classList.add("is-error");replaceMediaBtn.disabled=false;replaceMediaBtn.textContent="Change photo"}
+        });
+        mediaTools.append(thumb,replaceMediaBtn,replaceMediaInput);row.querySelector(".v-thumb-wrap").appendChild(mediaTools);
         row.querySelector('[data-field="name"]').value=p.name||"";
         row.querySelector('[data-field="price"]').value=Number(p.price||0);
         row.querySelector('[data-field="note"]').value=p.note||"";row.querySelector(".v-note-count").textContent=String((p.note||"").length)+"/180";

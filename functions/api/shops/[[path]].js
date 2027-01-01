@@ -318,7 +318,7 @@ export async function onRequest(context) {
     if (request.method === "GET" && action === "orders" && productId) {
       const suppliedPhone = String(url.searchParams.get("phone") || "").replace(/[^0-9]/g, "");
       if (suppliedPhone.length < 7 || suppliedPhone.length > 15) return reply({ error: "Enter the phone number used at checkout." }, 400);
-      const order = await env.DB.prepare("SELECT id,shop_slug,customer_phone,delivery_method,items_json,subtotal,delivery_fee,total,status,created_at,updated_at FROM oda_orders WHERE id=? AND shop_slug=?").bind(productId, slug).first();
+      const order = await env.DB.prepare("SELECT id,shop_slug,customer_phone,delivery_method,items_json,subtotal,delivery_fee,total,status,created_at,updated_at FROM oda_orders WHERE shop_slug=? AND (id=? OR upper(substr(id,1,8))=upper(?))").bind(slug, productId, productId).first();
       if (!order) return reply({ error: "We couldn't find that order. Check the order reference and try again." }, 404);
       const storedPhone = String(order.customer_phone || "").replace(/[^0-9]/g, "");
       const normalizePhone = value => value.startsWith("0") ? "234" + value.slice(1) : value;
@@ -348,6 +348,8 @@ export async function onRequest(context) {
       const note = String(body.note || "").trim().slice(0,500);
       const requestedItems = Array.isArray(body.items) ? body.items.slice(0,30) : [];
       if (!customerName || !requestedItems.length) return reply({ error: "Customer name and at least one product are required." }, 400);
+      const customerPhoneDigits = customerPhone.replace(/[^0-9]/g, "");
+      if (customerPhoneDigits.length < 7 || customerPhoneDigits.length > 15) return reply({ error: "Enter a valid phone number so you can track your order." }, 400);
       if (deliveryMethod === "Delivery" && !deliveryAddress) return reply({ error: "A delivery address is required." }, 400);
       const shop = await env.DB.prepare("SELECT delivery_fee,whatsapp,name FROM oda_shops WHERE slug = ?").bind(slug).first();
       if (!shop) return reply({ error: "This shop could not be found." }, 404);

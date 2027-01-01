@@ -1,0 +1,1 @@
+ALTER TABLE oda_products ADD COLUMN is_available INTEGER NOT NULL DEFAULT 1;

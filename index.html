@@ -556,13 +556,15 @@
     function openBag(){bagMsg.className="msg-box";renderBag();bagDrawer.classList.add("open")}
     document.getElementById("openBagBtn").addEventListener("click",openBag);function getVendorWhatsAppNumber(){return String(state.shop.whatsapp||"").replace(/\D/g,"")}function validVendorWhatsAppNumber(number){return number.length>=8&&number.length<=15&&!number.startsWith("0")}function showWhatsAppNumberHelp(){alert("Please ask the vendor to enter a valid WhatsApp number with country code. Example for Nigeria: 2348012345678, without the first 0.");}document.getElementById("contactVendorBtn").addEventListener("click",()=>{const wa=getVendorWhatsAppNumber();if(!validVendorWhatsAppNumber(wa)){showWhatsAppNumberHelp();return}const msg="Hello, I found your shop "+state.shop.name+" and would like to make an enquiry.";window.open("https://wa.me/"+wa+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer")});document.getElementById("dockBagBtn").addEventListener("click",openBag);document.getElementById("closeBagBtn").addEventListener("click",()=>bagDrawer.classList.remove("open"));bagDrawer.addEventListener("click",e=>{if(e.target===bagDrawer)bagDrawer.classList.remove("open")});document.getElementById("custMethod").addEventListener("change",renderBag);
     async function copyPublicShopLink(){const publicUrl=new URL(window.location.href);publicUrl.search="";publicUrl.searchParams.set("shop",SHOP_SLUG);try{await navigator.clipboard.writeText(publicUrl.toString());alert("Public shop link copied. Share this link with customers.")}catch{alert("Your public shop link is: "+publicUrl.toString())}}document.getElementById("copyShopUrlBtn").addEventListener("click",copyPublicShopLink);document.getElementById("copyVendorPublicLinkBtn").addEventListener("click",copyPublicShopLink);
+    let orderSubmitting=false;
     document.getElementById("sendOrderWaBtn").addEventListener("click",async()=>{
+      if(orderSubmitting)return;
       const {lines}=getTotals(),name=document.getElementById("custName").value.trim(),phone=document.getElementById("custPhone").value.trim(),method=document.getElementById("custMethod").value,address=document.getElementById("custAddress").value.trim(),note=document.getElementById("custNote").value.trim(),vendorWa=getVendorWhatsAppNumber(),sendBtn=document.getElementById("sendOrderWaBtn");
       if(!lines.length){setBagMsg("err","Add at least one product to your bag before sending an order.");return}
       if(!name){setBagMsg("err","Please enter your name.");document.getElementById("custName").focus();return}
       if(method==="Delivery"&&!address){setBagMsg("err","Please enter your delivery address.");document.getElementById("custAddress").focus();return}
       if(!validVendorWhatsAppNumber(vendorWa)){setBagMsg("err","This shop cannot receive WhatsApp orders yet. The vendor must add a valid WhatsApp number with country code.");return}
-      sendBtn.disabled=true;sendBtn.textContent="Saving order…";
+      orderSubmitting=true;sendBtn.disabled=true;sendBtn.textContent="Saving order…";
       const waWindow=window.open("about:blank","_blank");
       try{
         const response=await fetch(API_URL+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customerName:name,customerPhone:phone,deliveryMethod:method,deliveryAddress:address,note,items:lines.map(({p,qty})=>({productId:p.id,quantity:qty}))})});
@@ -572,12 +574,14 @@
         const itemText=order.items.map(item=>"- "+item.quantity+"x "+item.name+" ("+fmtNGN(item.lineTotal)+")").join("\n");
         const fullMsg=["NEW ORDER — "+state.shop.name.toUpperCase(),"Order ID: "+order.orderNumber,"Customer: "+name,phone?"Customer Phone: "+phone:null,"Method: "+method,address?"Address: "+address:null,"","Ordered Items:",itemText,"","Subtotal: "+fmtNGN(order.subtotal),"Delivery: "+fmtNGN(order.deliveryFee),"Total: "+fmtNGN(order.total),"Shop link: "+(location.origin+"/?shop="+encodeURIComponent(SHOP_SLUG)),note?"Note: "+note:null].filter(Boolean).join("\n");
         const waUrl="https://wa.me/"+vendorWa+"?text="+encodeURIComponent(fullMsg);
-        setBagMsg("ok","Order #"+order.orderNumber+" saved. Opening WhatsApp to send it to the vendor…");
-        if(waWindow&&!waWindow.closed)waWindow.location.href=waUrl;else window.location.href=waUrl;
+        setBagMsg("ok","Order #"+order.orderNumber+" has been saved. WhatsApp does not send automatically—review the message and tap Send to deliver it to the vendor.");
+        const recoveryLink=document.createElement("a");recoveryLink.href=waUrl;recoveryLink.target="_blank";recoveryLink.rel="noopener noreferrer";recoveryLink.textContent="Open WhatsApp message";recoveryLink.style.cssText="display:inline-block;margin-top:8px;color:var(--gold-bright);font-weight:700;text-decoration:underline";
+        bagMsg.appendChild(document.createElement("br"));bagMsg.appendChild(recoveryLink);
+        if(waWindow&&!waWindow.closed)waWindow.location.href=waUrl;else recoveryLink.click();
       }catch(error){
         if(waWindow&&!waWindow.closed)waWindow.close();
         setBagMsg("err",error.message||"Your order could not be saved. Please try again.");
-      }finally{sendBtn.disabled=false;sendBtn.textContent="Send Order to Vendor on WhatsApp"}
+      }finally{orderSubmitting=false;sendBtn.disabled=false;sendBtn.textContent="Send Order to Vendor on WhatsApp"}
     });
     async function loadCloudShop(){try{const response=await fetch(API_URL);if(!response.ok)return;const data=await response.json();if(data.shop){state.shop={...state.shop,...data.shop};if((data.products||[]).length)state.products=data.products;saveState();renderShopHeader();renderFilters();renderCustomerGrid();renderBag();renderVendorStudio()}}catch(error){console.warn("Cloud shop sync unavailable",error)}}
     const accountView=document.getElementById("accountView");

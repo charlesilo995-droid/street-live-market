@@ -68,6 +68,7 @@ function safeProduct(row) {
 
 export async function onRequest(context) {
   const { request, env, params } = context;
+  const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (!env.DB) return reply({ error: "Database binding DB is not configured." }, 503);
 
@@ -305,6 +306,6 @@ export async function onRequest(context) {
     return reply({ error: "Route not found." }, 404);
   } catch (error) {
     console.error("Shop API route error:", error);
-    return reply({ error: "The shop service could not complete this request.", diagnostic: String(error?.message || error) }, 500);
+    return reply({ error: "The shop service could not complete this request." }, 500);
   }
 }

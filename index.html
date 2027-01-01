@@ -120,6 +120,35 @@
     .dock-inner{max-width:880px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
     .dock-inner strong{display:block;font-size:15px}.dock-inner span{font-size:12px;color:var(--muted)}
     @media(max-width:480px){.nav-bar{padding:11px 12px}.brand .title{font-size:12px}.brand .sub{font-size:8px}.btn-ws,.btn-bag{padding:9px 10px;font-size:10px}.wrap{padding:14px 12px}.shop-hero{padding:20px 16px}.drawer{max-width:none;border-left:0;border-top:1px solid var(--gold-line);height:92dvh;margin-top:auto;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}.drawer-mask{align-items:flex-end}.v-item-row{grid-template-columns:62px minmax(0,1fr);gap:9px;padding:9px}.v-thumb{width:62px;height:62px}.v-row-2{grid-template-columns:1fr 1fr}}
+  
+    /* Native-feeling mobile interactions */
+    html{-webkit-tap-highlight-color:transparent;tap-highlight-color:transparent;scroll-behavior:smooth}
+    body,button,a,input,select,textarea{ -webkit-tap-highlight-color:transparent; }
+    button,a,[role="button"],.p-card,.pill,.upload-label,.qty-ctrl{touch-action:manipulation}
+    button,a,.p-card,.pill,.upload-label,.q-btn,.close-x,.del-btn{
+      -webkit-user-select:none;user-select:none;
+      transition:transform .16s cubic-bezier(.2,.75,.25,1),background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,opacity .18s ease;
+    }
+    button:active,.upload-label:active,.pill:active,.p-card:active,.q-btn:active,.close-x:active,.del-btn:active{
+      transform:scale(.975);
+    }
+    .btn-gold:active,.btn-bag:active,.upload-label:active{
+      box-shadow:0 3px 14px rgba(214,179,106,.18);
+    }
+    .p-card{will-change:transform}
+    .p-card:active{border-color:var(--gold-line)}
+    button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+      outline:2px solid var(--gold-bright);outline-offset:3px;
+    }
+    @media(hover:hover) and (pointer:fine){
+      .btn-gold:hover,.btn-bag:hover,.upload-label:hover{filter:brightness(1.06)}
+      .p-card:hover{transform:translateY(-2px)}
+    }
+    @media(prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+    }
+
   </style>
 </head>
 <body>

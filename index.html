@@ -663,6 +663,12 @@
           const items=document.createElement("div");items.className="vendor-order-items";
           (Array.isArray(order.items)?order.items:[]).forEach(item=>{const line=document.createElement("div");line.className="vendor-order-item";const label=document.createElement("span");label.textContent=String(item.quantity)+" × "+String(item.name||"Product");const price=document.createElement("strong");price.textContent=fmtNGN(item.lineTotal);line.append(label,price);items.appendChild(line)});
           const fees=document.createElement("div");fees.className="vendor-order-meta";fees.textContent="Subtotal: "+fmtNGN(order.subtotal)+" · Delivery: "+fmtNGN(order.delivery_fee);items.appendChild(fees);card.appendChild(items);
+          const stockReview=document.createElement("div");stockReview.className="vendor-order-meta";stockReview.style.cssText="margin-top:8px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);line-height:1.5";
+          const stockChecks=(Array.isArray(order.items)?order.items:[]).map(item=>{const product=state.products.find(p=>String(p.id)===String(item.productId));if(!product)return {name:item.name||"Product",message:"Product record not found — check availability manually.",warning:true};if(product.available===false)return {name:product.name,message:"Currently unavailable.",warning:true};if(product.stockQuantity==null)return {name:product.name,message:"Quantity not tracked.",warning:false};const available=Number(product.stockQuantity),requested=Number(item.quantity||0);return {name:product.name,message:available+" in stock · "+requested+" requested",warning:available<requested||available===0}});
+          const stockWarnings=stockChecks.filter(check=>check.warning);
+          const stockTitle=document.createElement("strong");stockTitle.textContent=stockWarnings.length?"Stock check · Review before confirming":"Stock check";stockTitle.style.cssText="display:block;font-size:11px;margin-bottom:4px;color:"+(stockWarnings.length?"#f0b66a":"var(--text)");
+          const stockText=document.createElement("span");stockText.textContent=stockChecks.map(check=>check.name+": "+check.message).join(" · ")||"No items to check.";
+          stockReview.append(stockTitle,stockText);card.appendChild(stockReview);
           const phoneDigits=String(order.customer_phone||"").replace(/[^0-9]/g,"");
           const messageLink=document.createElement("a");
           messageLink.className="btn-outline";
@@ -697,7 +703,7 @@
             }catch(error){status.textContent=error.message||"Update failed";select.value=previousStatus}
             finally{select.disabled=false}
           });
-          const updateHint=document.createElement("div");updateHint.className="vendor-order-meta";updateHint.textContent="Changing the status does not send a message automatically. Use the WhatsApp button above to notify the customer.";
+          const updateHint=document.createElement("div");updateHint.className="vendor-order-meta";updateHint.textContent="Confirming rechecks tracked stock. Stock is not automatically deducted after confirmation or sale, so update each product quantity manually after completing a sale. Status changes do not message the customer automatically.";
           bottom.append(status,select);card.append(bottom,updateHint);list.appendChild(card);
         });
       applyVendorOrderFilters();

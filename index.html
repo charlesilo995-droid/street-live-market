@@ -124,6 +124,10 @@
     .vendor-order-filter-count{font-size:11px;color:var(--muted);padding:7px 2px 0}
     .vendor-orders-list{display:grid;gap:12px}
     .vendor-order-card{border:1px solid var(--line);border-radius:14px;background:var(--surface-2);padding:14px;min-width:0}
+    .vendor-order-card.is-new{border-color:rgba(200,162,88,.72);box-shadow:inset 3px 0 0 var(--gold),0 8px 24px rgba(0,0,0,.16)}
+    .vendor-order-card.is-waiting{border-color:rgba(225,155,70,.75)}
+    .vendor-order-priority{display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;margin:0 0 10px;padding:6px 9px;border-radius:999px;background:rgba(200,162,88,.13);border:1px solid rgba(200,162,88,.38);color:var(--gold-bright);font-size:10px;font-weight:800;letter-spacing:.04em}
+    .vendor-order-card.is-waiting .vendor-order-priority{background:rgba(225,155,70,.12);border-color:rgba(225,155,70,.42);color:#f0b56f}
     .vendor-order-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
     .vendor-order-number{font-weight:800;color:var(--gold-bright);font-size:13px}
     .vendor-order-date{font-size:11px;color:var(--muted);margin-top:4px}
@@ -596,13 +600,23 @@
         notice.textContent=orders.length?orders.length+" order"+(orders.length===1?"":"s")+" saved · "+pending+" new request"+(pending===1?"":"s")+".":"No orders yet. New customer orders will appear here automatically.";
         orders.forEach(order=>{
           const card=document.createElement("article");card.className="vendor-order-card";card.dataset.orderStatus=order.status||"new";card.dataset.orderSearch=[order.id,order.customer_name,order.customer_phone,order.delivery_address,...(Array.isArray(order.items)?order.items.map(item=>item.name):[])].join(" ").toLowerCase();
+          const orderAgeHours=Math.max(0,(Date.now()-Number(order.created_at||Date.now()))/3600000);
+          if((order.status||"new")==="new")card.classList.add("is-new");
+          if((order.status||"new")==="new"&&orderAgeHours>=24)card.classList.add("is-waiting");
           const top=document.createElement("div");top.className="vendor-order-top";
           const heading=document.createElement("div");
           const orderNo=document.createElement("div");orderNo.className="vendor-order-number";orderNo.textContent="ORDER #"+String(order.id||"").slice(0,8).toUpperCase();
           const date=document.createElement("div");date.className="vendor-order-date";date.textContent=new Date(Number(order.created_at||Date.now())).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
           heading.append(orderNo,date);
           const total=document.createElement("div");total.className="vendor-order-total";total.textContent=fmtNGN(order.total);
-          top.append(heading,total);card.appendChild(top);
+          top.append(heading,total);
+          if((order.status||"new")==="new"){
+            const priority=document.createElement("div");priority.className="vendor-order-priority";
+            priority.textContent=orderAgeHours>=24?"ACTION NEEDED · WAITING 24H+":"NEW REQUEST · ACTION NEEDED";
+            priority.setAttribute("aria-label",orderAgeHours>=24?"New order waiting for more than 24 hours":"New order awaiting vendor action");
+            card.append(priority);
+          }
+          card.appendChild(top);
           const customer=document.createElement("div");customer.className="vendor-order-customer";customer.textContent=order.customer_name||"Customer";
           const meta=document.createElement("div");meta.className="vendor-order-meta";meta.textContent=[order.customer_phone?"Phone: "+order.customer_phone:"", "Method: "+(order.delivery_method||"Delivery"),order.delivery_address?"Address: "+order.delivery_address:"",order.note?"Note: "+order.note:""].filter(Boolean).join(" · ");
           card.append(customer,meta);

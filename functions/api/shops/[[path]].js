@@ -426,6 +426,18 @@ export async function onRequest(context) {
       const status = String(body.status || "");
       const allowedStatuses = ["new", "confirmed", "processing", "ready", "completed", "cancelled"];
       if (!allowedStatuses.includes(status)) return reply({ error: "Choose a valid order status." }, 400);
+      if (status === "confirmed") {
+        const order = await env.DB.prepare("SELECT items_json,status FROM oda_orders WHERE id=? AND shop_slug=?").bind(productId, slug).first();
+        if (!order) return reply({ error: "Order not found." }, 404);
+        let orderItems = [];
+        try { orderItems = JSON.parse(order.items_json || "[]"); } catch {}
+        for (const item of orderItems) {
+          if (!item.productId || !Number.isFinite(Number(item.quantity))) continue;
+          const product = await env.DB.prepare("SELECT name,is_available,stock_quantity FROM oda_products WHERE id=? AND shop_slug=?").bind(String(item.productId), slug).first();
+          if (!product || Number(product.is_available ?? 1) !== 1) return reply({ error: (item.name || "A product") + " is no longer available. Update the order with the customer before confirming." }, 409);
+          if (product.stock_quantity != null && Number(item.quantity) > Number(product.stock_quantity)) return reply({ error: product.name + " has only " + Number(product.stock_quantity) + " left, but this order requests " + Number(item.quantity) + ". Update stock or contact the customer before confirming." }, 409);
+        }
+      }
       const result = await env.DB.prepare("UPDATE oda_orders SET status=?,updated_at=? WHERE id=? AND shop_slug=?").bind(status, Date.now(), productId, slug).run();
       if (!result.meta?.changes) return reply({ error: "Order not found." }, 404);
       return reply({ ok: true, status });

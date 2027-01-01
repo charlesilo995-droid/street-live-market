@@ -344,6 +344,7 @@
     </div>
     <small>© <span id="odaYear">2027</span> WhatsApp ODA. All rights reserved.</small>
   </footer>
+  <div id="vendorMediaPreview" class="oda-info-modal hidden" role="dialog" aria-modal="true" aria-labelledby="vendorMediaPreviewTitle"><div class="oda-info-card" style="width:min(100%,720px)"><div class="oda-info-head"><h2 id="vendorMediaPreviewTitle">Product photo preview</h2><button type="button" id="vendorMediaPreviewClose" aria-label="Close preview">×</button></div><div id="vendorMediaPreviewContent" style="padding-top:14px;text-align:center"></div><p style="font-size:11px;color:var(--muted);margin:10px 0 0">Preview only. To replace this media, remove the product and upload the correct photo or video.</p></div></div>
   <div id="odaInfoModal" class="oda-info-modal hidden" role="dialog" aria-modal="true" aria-labelledby="odaInfoTitle">
     <div class="oda-info-card">
       <div class="oda-info-head"><h2 id="odaInfoTitle">About WhatsApp ODA</h2><button type="button" id="odaInfoClose" aria-label="Close">×</button></div>
@@ -488,6 +489,16 @@
         thumb.src=p.mediaType==="video"?p.image:optimizedProductImage(p.image,180);
         if(thumb.tagName==="IMG"){thumb.loading="lazy";thumb.decoding="async";thumb.alt=p.name||"Product image"}
         if(p.mediaType==="video"){thumb.muted=true;thumb.playsInline=true;thumb.preload="none"}
+        thumb.style.cursor="zoom-in";thumb.tabIndex=0;thumb.setAttribute("role","button");thumb.setAttribute("aria-label","Preview "+(p.name||"product media"));
+        const openMediaPreview=()=>{
+          const modal=document.getElementById("vendorMediaPreview"),content=document.getElementById("vendorMediaPreviewContent"),title=document.getElementById("vendorMediaPreviewTitle");
+          title.textContent=p.name||"Product media";content.innerHTML="";
+          const preview=p.mediaType==="video"?document.createElement("video"):document.createElement("img");
+          preview.src=p.image;preview.style.cssText="display:block;max-width:100%;max-height:65vh;width:auto;height:auto;margin:0 auto;border-radius:12px;object-fit:contain;background:#050505";
+          if(preview.tagName==="VIDEO"){preview.controls=true;preview.playsInline=true;preview.preload="metadata"}else{preview.alt=p.name||"Product image";preview.loading="eager"}
+          content.appendChild(preview);modal.classList.remove("hidden");document.body.style.overflow="hidden";document.getElementById("vendorMediaPreviewClose").focus();
+        };
+        thumb.addEventListener("click",openMediaPreview);thumb.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openMediaPreview()}});
         row.querySelector(".v-thumb-wrap").appendChild(thumb);
         row.querySelector('[data-field="name"]').value=p.name||"";
         row.querySelector('[data-field="price"]').value=Number(p.price||0);
@@ -683,6 +694,11 @@
     }
     document.getElementById("multiPhotoInput").addEventListener("change",e=>{processProductFiles(e.target.files);e.target.value=""});
     const productUploadZone=document.getElementById("productUploadZone");productUploadZone.addEventListener("dragover",e=>{e.preventDefault();productUploadZone.classList.add("dragover")});productUploadZone.addEventListener("dragleave",e=>{if(!productUploadZone.contains(e.relatedTarget))productUploadZone.classList.remove("dragover")});productUploadZone.addEventListener("drop",e=>{e.preventDefault();processProductFiles(e.dataTransfer.files)});
+    const vendorMediaPreview=document.getElementById("vendorMediaPreview"),vendorMediaPreviewClose=document.getElementById("vendorMediaPreviewClose");
+    function closeVendorMediaPreview(){vendorMediaPreview.classList.add("hidden");document.getElementById("vendorMediaPreviewContent").innerHTML="";document.body.style.overflow="";}
+    vendorMediaPreviewClose.addEventListener("click",closeVendorMediaPreview);
+    vendorMediaPreview.addEventListener("click",event=>{if(event.target===vendorMediaPreview)closeVendorMediaPreview()});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!vendorMediaPreview.classList.contains("hidden"))closeVendorMediaPreview()});
     const storefrontView=document.getElementById("storefrontView"),vendorView=document.getElementById("vendorView"),toggleModeBtn=document.getElementById("toggleModeBtn");
     function showVendorMode(open){storefrontView.classList.toggle("hidden",open);vendorView.classList.toggle("hidden",!open);toggleModeBtn.classList.toggle("active-mode",open);toggleModeBtn.textContent=open?"View Shop":"Vendor Studio";if(open){renderVendorOrders();startVendorOrderNotifications()}else stopVendorOrderNotifications()}
     async function unlockVendor(){try{const response=await fetch(API_URL+"/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({shop:state.shop,vendorKey:VENDOR_KEY})});const result=await response.json().catch(()=>({}));if(!response.ok){alert(result.error||"Vendor access could not be verified. Please reopen your private link.");return}await loadCloudShop();showVendorMode(true)}catch(error){alert("Vendor Studio could not connect. Please check your internet and reopen your private link.");console.error(error)}}

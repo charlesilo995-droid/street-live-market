@@ -426,21 +426,53 @@ export async function onRequest(context) {
       const status = String(body.status || "");
       const allowedStatuses = ["new", "confirmed", "processing", "ready", "completed", "cancelled"];
       if (!allowedStatuses.includes(status)) return reply({ error: "Choose a valid order status." }, 400);
-      if (status === "confirmed") {
-        const order = await env.DB.prepare("SELECT items_json,status FROM oda_orders WHERE id=? AND shop_slug=?").bind(productId, slug).first();
-        if (!order) return reply({ error: "Order not found." }, 404);
-        let orderItems = [];
-        try { orderItems = JSON.parse(order.items_json || "[]"); } catch {}
-        for (const item of orderItems) {
-          if (!item.productId || !Number.isFinite(Number(item.quantity))) continue;
-          const product = await env.DB.prepare("SELECT name,is_available,stock_quantity FROM oda_products WHERE id=? AND shop_slug=?").bind(String(item.productId), slug).first();
-          if (!product || Number(product.is_available ?? 1) !== 1) return reply({ error: (item.name || "A product") + " is no longer available. Update the order with the customer before confirming." }, 409);
-          if (product.stock_quantity != null && Number(item.quantity) > Number(product.stock_quantity)) return reply({ error: product.name + " has only " + Number(product.stock_quantity) + " left, but this order requests " + Number(item.quantity) + ". Update stock or contact the customer before confirming." }, 409);
+      const now = Date.now();
+      const updateOrder = env.DB.prepare(`
+        UPDATE oda_orders
+        SET status=?, updated_at=?,
+            stock_deducted_at=CASE
+              WHEN ?='completed' AND status!='completed' AND stock_deducted_at IS NULL THEN ?
+              ELSE stock_deducted_at
+            END
+        WHERE id=? AND shop_slug=?
+          AND (?!='completed' OR status='completed' OR stock_deducted_at IS NOT NULL OR NOT EXISTS (
+            SELECT 1
+            FROM (
+              SELECT CAST(json_extract(item.value,'$.productId') AS TEXT) AS product_id,
+                     SUM(CAST(json_extract(item.value,'$.quantity') AS INTEGER)) AS requested
+              FROM json_each(oda_orders.items_json) item
+              WHERE json_extract(item.value,'$.productId') IS NOT NULL
+              GROUP BY CAST(json_extract(item.value,'$.productId') AS TEXT)
+            ) requested
+            JOIN oda_products p ON p.id=requested.product_id AND p.shop_slug=oda_orders.shop_slug
+            WHERE p.stock_quantity IS NOT NULL AND p.stock_quantity < requested.requested
+          ))
+      `).bind(status, now, status, now, productId, slug, status);
+      const deductStock = env.DB.prepare(`
+        UPDATE oda_products
+        SET stock_quantity = stock_quantity - (
+          SELECT SUM(CAST(json_extract(item.value,'$.quantity') AS INTEGER))
+          FROM oda_orders o, json_each(o.items_json) item
+          WHERE o.id=? AND o.shop_slug=?
+            AND CAST(json_extract(item.value,'$.productId') AS TEXT)=oda_products.id
+        )
+        WHERE shop_slug=? AND stock_quantity IS NOT NULL
+          AND changes()=1
+          AND EXISTS (
+            SELECT 1 FROM oda_orders o
+            WHERE o.id=? AND o.shop_slug=? AND o.status='completed' AND o.stock_deducted_at=?
+          )
+      `).bind(productId, slug, slug, productId, slug, now);
+      const results = await env.DB.batch([updateOrder, deductStock]);
+      if (!results[0]?.meta?.changes) {
+        const existing = await env.DB.prepare("SELECT status FROM oda_orders WHERE id=? AND shop_slug=?").bind(productId, slug).first();
+        if (!existing) return reply({ error: "Order not found." }, 404);
+        if (status === "completed" && existing.status !== "completed") {
+          return reply({ error: "This order cannot be completed because one or more tracked products do not have enough stock. Update the stock or contact the customer before completing it." }, 409);
         }
+        return reply({ error: "The order status could not be updated. Refresh the order and try again." }, 409);
       }
-      const result = await env.DB.prepare("UPDATE oda_orders SET status=?,updated_at=? WHERE id=? AND shop_slug=?").bind(status, Date.now(), productId, slug).run();
-      if (!result.meta?.changes) return reply({ error: "Order not found." }, 404);
-      return reply({ ok: true, status });
+      return reply({ ok: true, status, stockDeducted: status === "completed" && results[1]?.meta?.changes > 0 });
     }
 
     if (request.method === "PUT" && !action) {

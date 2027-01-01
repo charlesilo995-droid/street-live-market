@@ -103,7 +103,7 @@ function safeShop(row) {
 function safeProduct(row) {
   return {
     id: row.id, name: row.name, category: row.category || "Other", price: Number(row.price || 0),
-    note: row.note || "", image: row.image_url, mediaType: row.media_type || "image", available: Number(row.is_available ?? 1) === 1
+    note: row.note || "", image: row.image_url, mediaType: row.media_type || "image", available: Number(row.is_available ?? 1) === 1, stockQuantity: row.stock_quantity == null ? null : Number(row.stock_quantity)
   };
 }
 
@@ -376,8 +376,9 @@ export async function onRequest(context) {
         const productId = String(requested?.productId || "").slice(0,80);
         const quantity = Math.max(0, Math.min(99, Math.floor(Number(requested?.quantity || 0))));
         if (!productId || quantity < 1) return reply({ error: "One of the order items is invalid." }, 400);
-        const product = await env.DB.prepare("SELECT id,name,price,is_available FROM oda_products WHERE id = ? AND shop_slug = ?").bind(productId, slug).first();
+        const product = await env.DB.prepare("SELECT id,name,price,is_available,stock_quantity FROM oda_products WHERE id = ? AND shop_slug = ?").bind(productId, slug).first();
         if (!product || Number(product.is_available ?? 1) !== 1) return reply({ error: "A selected product is currently unavailable. Please refresh the shop and choose another item." }, 409);
+        if (product.stock_quantity != null && quantity > Number(product.stock_quantity)) return reply({ error: product.name + " has only " + Number(product.stock_quantity) + " left in stock. Please update the quantity in your bag." }, 409);
         const unitPrice = Math.max(0, Number(product.price || 0));
         const lineTotal = unitPrice * quantity;
         subtotal += lineTotal;
@@ -441,8 +442,10 @@ export async function onRequest(context) {
       const id = crypto.randomUUID();
       const image = String(body.image || "");
       if (!/^https:\/\//i.test(image)) return reply({ error: "A valid secure product image URL is required." }, 400);
-      await env.DB.prepare("INSERT INTO oda_products (id,shop_slug,name,category,price,note,image_url,media_type,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
-        .bind(id, slug, String(body.name || "New Product").slice(0,160), String(body.category || "Other").slice(0,60), Math.max(0, Number(body.price || 0)), String(body.note || "").slice(0,300), image.slice(0,2000), body.mediaType === "video" ? "video" : "image", now).run();
+      const stockQuantity = body.stockQuantity == null || body.stockQuantity === "" ? null : Number(body.stockQuantity);
+      if (stockQuantity !== null && (!Number.isInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000)) return reply({ error: "Enter a whole stock quantity from 0 to 1,000,000, or leave it blank to skip tracking." }, 400);
+      await env.DB.prepare("INSERT INTO oda_products (id,shop_slug,name,category,price,note,image_url,media_type,created_at,stock_quantity,is_available) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(id, slug, String(body.name || "New Product").slice(0,160), String(body.category || "Other").slice(0,60), Math.max(0, Number(body.price || 0)), String(body.note || "").slice(0,300), image.slice(0,2000), body.mediaType === "video" ? "video" : "image", now, stockQuantity, stockQuantity === 0 ? 0 : 1).run();
       return reply({ ok: true, product: { id } }, 201);
     }
 
@@ -453,8 +456,11 @@ export async function onRequest(context) {
       if (available && placeholderName) return reply({ error: "Add the real product name before making this item available. Camera filenames cannot be used as product names." }, 400);
       const price = Number(body.price);
       if (!Number.isFinite(price) || price < 0) return reply({ error: "Enter a valid product price." }, 400);
-      const result = await env.DB.prepare("UPDATE oda_products SET name=?,category=?,price=?,note=?,is_available=? WHERE id=? AND shop_slug=?")
-        .bind(productName || "New Product", String(body.category || "Other").slice(0,60), price, String(body.note || "").slice(0,300), available ? 1 : 0, productId, slug).run();
+      const stockQuantity = body.stockQuantity == null || body.stockQuantity === "" ? null : Number(body.stockQuantity);
+      if (stockQuantity !== null && (!Number.isInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000)) return reply({ error: "Enter a whole stock quantity from 0 to 1,000,000, or leave it blank to skip tracking." }, 400);
+      const finalAvailable = available && stockQuantity !== 0;
+      const result = await env.DB.prepare("UPDATE oda_products SET name=?,category=?,price=?,note=?,is_available=?,stock_quantity=? WHERE id=? AND shop_slug=?")
+        .bind(productName || "New Product", String(body.category || "Other").slice(0,60), price, String(body.note || "").slice(0,300), finalAvailable ? 1 : 0, stockQuantity, productId, slug).run();
       if (!result.meta?.changes) return reply({ error: "Product not found in this shop." }, 404);
       return reply({ ok: true });
     }

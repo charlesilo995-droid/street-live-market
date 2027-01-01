@@ -237,6 +237,23 @@ export async function onRequest(context) {
       return reply({ shop: safeShop(shop), products: results.map(safeProduct) });
     }
 
+    if (request.method === "POST" && action === "reports") {
+      const body = await request.json().catch(() => ({}));
+      // Honeypot field catches basic automated submissions without collecting customer identity.
+      if (String(body.website || "").trim()) return reply({ ok: true, message: "Thank you. Your report has been received." }, 201);
+      const reason = String(body.reason || "").trim().slice(0,60);
+      const details = String(body.details || "").trim().slice(0,800);
+      const allowedReasons = ["Fake or misleading shop information","Suspicious product or listing","Impersonation or stolen images","Scam or payment concern","Harassment or unsafe content","Other"];
+      if (!allowedReasons.includes(reason)) return reply({ error: "Please choose a report reason." }, 400);
+      if (details.length < 10) return reply({ error: "Please add a little more detail (at least 10 characters)." }, 400);
+      const shop = await env.DB.prepare("SELECT slug FROM oda_shops WHERE slug = ?").bind(slug).first();
+      if (!shop) return reply({ error: "This shop could not be found." }, 404);
+      const id = crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO oda_shop_reports (id,shop_slug,reason,details,status,created_at) VALUES (?,?,?,?,'new',?)")
+        .bind(id, slug, reason, details, Date.now()).run();
+      return reply({ ok: true, message: "Thank you. Your report has been received." }, 201);
+    }
+
     if (request.method === "GET" && action === "orders") {
       const sessionSlug = await sessionShop(request, env);
       const suppliedKey = String(url.searchParams.get("vendorKey") || "");

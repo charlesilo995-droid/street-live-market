@@ -451,7 +451,10 @@
         saveBtn.addEventListener("click",async()=>{
           const cleanName=String(draft.name||"").trim();
           const price=Number(draft.price);
+          const placeholderName=isPlaceholderName(cleanName);
+          const wantsAvailable=draft.available!==false;
           if(!cleanName){status.textContent="Enter a product name first.";row.querySelector('[data-field="name"]').focus();return}
+          if(wantsAvailable&&placeholderName){status.textContent="Replace the camera filename with the real product name before making it available.";row.querySelector('[data-field="name"]').focus();return}
           if(!Number.isFinite(price)||price<0){status.textContent="Enter a valid price of ₦0 or more.";row.querySelector('[data-field="price"]').focus();return}
           saveBtn.disabled=true;saveBtn.textContent="Saving…";status.textContent="Saving product details…";
           try{

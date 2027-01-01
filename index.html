@@ -499,6 +499,20 @@
           const items=document.createElement("div");items.className="vendor-order-items";
           (Array.isArray(order.items)?order.items:[]).forEach(item=>{const line=document.createElement("div");line.className="vendor-order-item";const label=document.createElement("span");label.textContent=String(item.quantity)+" × "+String(item.name||"Product");const price=document.createElement("strong");price.textContent=fmtNGN(item.lineTotal);line.append(label,price);items.appendChild(line)});
           const fees=document.createElement("div");fees.className="vendor-order-meta";fees.textContent="Subtotal: "+fmtNGN(order.subtotal)+" · Delivery: "+fmtNGN(order.delivery_fee);items.appendChild(fees);card.appendChild(items);
+          const phoneDigits=String(order.customer_phone||"").replace(/[^0-9]/g,"");
+          const messageLink=document.createElement("a");
+          messageLink.className="btn-outline";
+          messageLink.textContent="Message customer on WhatsApp";
+          messageLink.style.cssText="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:40px;margin:10px 0 2px;font-size:12px";
+          messageLink.target="_blank";
+          messageLink.rel="noopener noreferrer";
+          const makeOrderMessage=()=>{const shortId=String(order.id||"").slice(0,8).toUpperCase();const method=(order.delivery_method||"Delivery").toLowerCase();return "Hello "+(order.customer_name||"there")+", an update about your WHATSAPP ODA order #"+shortId+". Your order status is now: "+orderStatusLabel(order.status)+". Order total: "+fmtNGN(order.total)+". Method: "+method+". Thank you for shopping with us.";};
+          if(phoneDigits.length>=10&&phoneDigits.length<=15&&!String(order.customer_phone||"").trim().startsWith("0")){
+            messageLink.href="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(makeOrderMessage());
+            card.appendChild(messageLink);
+          }else{
+            const phoneHint=document.createElement("div");phoneHint.className="vendor-order-meta";phoneHint.textContent="Add the customer's phone number with country code to message them on WhatsApp.";card.appendChild(phoneHint);
+          }
           const bottom=document.createElement("div");bottom.className="vendor-order-bottom";
           const status=document.createElement("span");status.className="vendor-order-status";status.textContent="Status: "+orderStatusLabel(order.status);
           const select=document.createElement("select");select.setAttribute("aria-label","Update order status");
@@ -509,7 +523,7 @@
               const response=await fetch(API_URL+"/orders/"+encodeURIComponent(order.id),{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({status:select.value,vendorKey:VENDOR_KEY})});
               const result=await response.json().catch(()=>({}));
               if(!response.ok)throw new Error(result.error||"Status could not be updated.");
-              order.status=select.value;card.dataset.orderStatus=order.status;status.textContent="Status: "+orderStatusLabel(order.status);applyVendorOrderFilters();
+              order.status=select.value;card.dataset.orderStatus=order.status;status.textContent="Status: "+orderStatusLabel(order.status);if(messageLink.isConnected)messageLink.href="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(makeOrderMessage());applyVendorOrderFilters();
             }catch(error){status.textContent=error.message||"Update failed";select.value=order.status||"new"}
             finally{select.disabled=false}
           });

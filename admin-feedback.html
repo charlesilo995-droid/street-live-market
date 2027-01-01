@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ODA Admin · Customer Feedback</title>
+<style>
+:root{color-scheme:dark;--bg:#09090b;--card:#151519;--line:#29282b;--gold:#d6b36a;--muted:#a6a3a0;--text:#f5f2ec}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,system-ui,-apple-system,sans-serif}main{max-width:920px;margin:0 auto;padding:28px 16px 60px}.brand{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.16em}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 22px}h1{font-size:25px;line-height:1.2;margin:0}h2{font-size:16px;margin:0 0 5px}p{color:var(--muted)}.panel,.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;margin:12px 0}.row{display:flex;gap:9px;flex-wrap:wrap}input,select,button{font:inherit;border-radius:10px;min-height:44px}input,select{background:#0e0e11;color:var(--text);border:1px solid #3a3837;padding:10px 12px;width:100%}button{border:0;padding:10px 15px;background:var(--gold);color:#111;font-weight:750;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.login-row input{flex:1;min-width:190px}.muted{color:var(--muted);font-size:12px}.error{color:#ff8b8b}.success{color:#a8e5b6}.meta{font-size:12px;color:var(--muted);margin:6px 0 10px}.detail{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e0e11;border-radius:10px;padding:12px;margin:10px 0}.status-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.status-row select{width:auto;min-width:145px}.pill{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--gold)}.empty{text-align:center;padding:35px 12px;color:var(--muted)}.stars{color:var(--gold);letter-spacing:2px}@media(min-width:620px){.item{padding:20px}.head h1{font-size:30px}}
+</style>
+</head>
+<body><main>
+<div class="brand">WHATSAPP ODA · PRIVATE ADMIN</div>
+<header class="head"><h1>Customer feedback</h1><button id="refresh" type="button" hidden>Refresh</button></header>
+<section class="panel" id="loginPanel">
+<p>Enter the private admin access key to review feedback submitted through the Support Centre.</p>
+<form id="loginForm" class="row login-row"><input id="adminKey" type="password" autocomplete="off" placeholder="Admin access key" required><button type="submit">Unlock feedback</button></form>
+<p id="loginMessage" class="muted" role="status"></p>
+</section>
+<section id="dashboard" hidden><div class="panel"><div id="summary" class="muted">Loading feedback…</div><div id="message" role="status"></div></div><div id="items"></div></section>
+</main>
+<script>
+let adminKey="";
+const api="/api/shops/admin/feedback";
+const $=id=>document.getElementById(id);
+async function request(path,options={}){const response=await fetch(path,{...options,headers:{"Authorization":"Bearer "+adminKey,"Content-Type":"application/json",...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Request failed.");return data}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function date(value){try{return new Date(Number(value)).toLocaleString()}catch{return "Date unavailable"}}
+async function loadFeedback(){
+  $("summary").textContent="Loading feedback…";$("items").innerHTML="";$("message").className="";$("message").textContent="";
+  try{
+    const data=await request(api),items=data.feedback||[];
+    $("summary").textContent=items.length+" feedback item"+(items.length===1?"":"s")+" · Latest 200";
+    if(!items.length){$("items").innerHTML='<div class="panel empty">No customer feedback has been submitted yet.</div>';return}
+    $("items").innerHTML=items.map(item=>'<article class="item"><div class="pill">'+esc(item.status)+'</div><h2>'+esc(item.topic)+'</h2><div class="stars" aria-label="'+esc(item.rating)+' out of 5 stars">'+("★".repeat(Math.max(0,Math.min(5,Number(item.rating)||0))))+("☆".repeat(5-Math.max(0,Math.min(5,Number(item.rating)||0))))+'</div><div class="meta">'+esc(date(item.created_at))+'</div><div class="detail">'+esc(item.message)+'</div><div class="status-row"><label class="muted" for="status-'+esc(item.id)+'">Review status</label><select id="status-'+esc(item.id)+'"><option value="new" '+(item.status==="new"?"selected":"")+'>New</option><option value="reviewing" '+(item.status==="reviewing"?"selected":"")+'>Reviewing</option><option value="resolved" '+(item.status==="resolved"?"selected":"")+'>Resolved</option><option value="dismissed" '+(item.status==="dismissed"?"selected":"")+'>Dismissed</option></select><button type="button" data-save="'+esc(item.id)+'">Save status</button></div></article>').join("");
+    document.querySelectorAll("[data-save]").forEach(button=>button.addEventListener("click",async()=>{
+      const id=button.dataset.save;button.disabled=true;button.textContent="Saving…";
+      try{await request(api+"/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status:$("status-"+id).value})});$("message").className="success";$("message").textContent="Feedback status updated.";await loadFeedback()}
+      catch(error){$("message").className="error";$("message").textContent=error.message}
+      finally{button.disabled=false;button.textContent="Save status"}
+    }));
+  }catch(error){
+    $("summary").textContent="Could not load feedback.";$("message").className="error";$("message").textContent=error.message;
+    if(error.message==="Admin access denied."){adminKey="";$("dashboard").hidden=true;$("loginPanel").hidden=false}
+  }
+}
+$("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();adminKey=$("adminKey").value.trim();$("loginMessage").textContent="Checking access…";
+  try{const data=await request(api);$("summary").textContent=(data.feedback||[]).length+" feedback item(s) · Latest 200";$("loginPanel").hidden=true;$("dashboard").hidden=false;$("refresh").hidden=false;$("adminKey").value="";await loadFeedback()}
+  catch(error){adminKey="";$("loginMessage").textContent=error.message}
+});
+$("refresh").addEventListener("click",loadFeedback);
+</script></body></html>

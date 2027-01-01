@@ -590,6 +590,8 @@
       applyVendorOrderFilters();
        }catch(error){notice.textContent=error.message||"Could not load orders.";if(count)count.textContent="0"}
     }
+    const refreshVendorOrdersBtn=document.getElementById("refreshVendorOrdersBtn");
+    if(refreshVendorOrdersBtn)refreshVendorOrdersBtn.addEventListener("click",async()=>{const label=refreshVendorOrdersBtn.textContent;refreshVendorOrdersBtn.disabled=true;refreshVendorOrdersBtn.textContent="Refreshing…";try{await renderVendorOrders()}finally{refreshVendorOrdersBtn.disabled=false;refreshVendorOrdersBtn.textContent=label}});
     function applyVendorOrderFilters(){const query=(document.getElementById("vendorOrderSearch")?.value||"").trim().toLowerCase(),status=document.getElementById("vendorOrderStatusFilter")?.value||"all";let visible=0;document.querySelectorAll("#vendorOrdersList .vendor-order-card").forEach(card=>{const show=(status==="all"||card.dataset.orderStatus===status)&&(!query||card.dataset.orderSearch.includes(query));card.classList.toggle("hidden",!show);if(show)visible++});const list=document.getElementById("vendorOrdersList");let empty=document.getElementById("vendorOrdersFilteredEmpty");if(!visible&&list?.querySelector(".vendor-order-card")){if(!empty){empty=document.createElement("p");empty.id="vendorOrdersFilteredEmpty";empty.className="orders-notice";empty.textContent="No orders match these filters.";list.appendChild(empty)}empty.classList.remove("hidden")}else if(empty)empty.classList.add("hidden")}
     document.querySelectorAll("[data-order-quick-filter]").forEach(button=>button.addEventListener("click",()=>{document.getElementById("vendorOrderStatusFilter").value=button.dataset.orderQuickFilter;applyVendorOrderFilters();document.getElementById("vendorOrdersList")?.scrollIntoView({behavior:"smooth",block:"start"})}));
     document.getElementById("vendorOrderSearch").addEventListener("input",applyVendorOrderFilters);document.getElementById("vendorOrderStatusFilter").addEventListener("change",applyVendorOrderFilters);
@@ -614,7 +616,7 @@
         if(knownVendorOrderIds===null){knownVendorOrderIds=ids}
         else{
           const arrived=orders.filter(o=>!knownVendorOrderIds.has(String(o.id)));
-          if(arrived.length){showVendorOrderToast(arrived.length===1?"New order received from "+(arrived[0].customer_name||"a customer")+". Open Orders to view it.":arrived.length+" new customer orders received. Open Orders to view them.");}
+          if(arrived.length){showVendorOrderToast(arrived.length===1?"New order received from "+(arrived[0].customer_name||"a customer")+".":arrived.length+" new customer orders received.");const ordersTab=document.getElementById("wtabOrders");if(ordersTab&&!ordersTab.classList.contains("hidden"))renderVendorOrders();}
           knownVendorOrderIds=ids;
         }
       }catch(error){console.warn("WhatsApp ODA order notification check:",error.message)}

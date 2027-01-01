@@ -14,7 +14,7 @@ async function sendVendorOrderWhatsApp(env, shop, order) {
   const phoneNumberId = String(env.WHATSAPP_PHONE_NUMBER_ID || "");
   const templateName = String(env.WHATSAPP_TEMPLATE_NAME || "new_order_alert");
   const language = String(env.WHATSAPP_TEMPLATE_LANGUAGE || "en");
-  const recipient = String(shop.whatsapp || "").replace(/\\D/g, "");
+  const recipient = String(shop.whatsapp || "").replace(/[^0-9]/g, "");
   if (!token || !phoneNumberId || !recipient || !/^\\d{8,15}$/.test(recipient)) return false;
   try {
     const response = await fetch("https://graph.facebook.com/v27.0/" + encodeURIComponent(phoneNumberId) + "/messages", {
@@ -316,11 +316,11 @@ export async function onRequest(context) {
     }
 
     if (request.method === "GET" && action === "orders" && productId) {
-      const suppliedPhone = String(url.searchParams.get("phone") || "").replace(/\\D/g, "");
+      const suppliedPhone = String(url.searchParams.get("phone") || "").replace(/[^0-9]/g, "");
       if (suppliedPhone.length < 7 || suppliedPhone.length > 15) return reply({ error: "Enter the phone number used at checkout." }, 400);
       const order = await env.DB.prepare("SELECT id,shop_slug,customer_phone,delivery_method,items_json,subtotal,delivery_fee,total,status,created_at,updated_at FROM oda_orders WHERE id=? AND shop_slug=?").bind(productId, slug).first();
       if (!order) return reply({ error: "We couldn't find that order. Check the order reference and try again." }, 404);
-      const storedPhone = String(order.customer_phone || "").replace(/\\D/g, "");
+      const storedPhone = String(order.customer_phone || "").replace(/[^0-9]/g, "");
       const normalizePhone = value => value.startsWith("0") ? "234" + value.slice(1) : value;
       if (!storedPhone || normalizePhone(storedPhone) !== normalizePhone(suppliedPhone)) return reply({ error: "The order reference and phone number do not match." }, 403);
       let items = [];

@@ -120,7 +120,7 @@ export async function onRequest(context) {
   if (slug === "admin") {
     try {
       const configured = String(env.ODA_ADMIN_TOKEN || "");
-      const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+      const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       if (!configured || !supplied || await sha256Hex(supplied) !== await sha256Hex(configured)) {
         return reply({ error: "Admin access denied." }, 401);
       }

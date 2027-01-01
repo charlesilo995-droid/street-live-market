@@ -702,12 +702,12 @@
               const response=await fetch(API_URL+"/orders/"+encodeURIComponent(order.id),{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({status:nextStatus,vendorKey:VENDOR_KEY})});
               const result=await response.json().catch(()=>({}));
               if(!response.ok)throw new Error(result.error||"Status could not be updated.");
-              order.status=nextStatus;card.dataset.orderStatus=order.status;status.textContent="Status: "+orderStatusLabel(order.status);if(messageLink.isConnected)messageLink.href="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(makeOrderMessage());applyVendorOrderFilters();
-              showVendorOrderToast("Order #"+String(order.id||"").slice(0,8).toUpperCase()+" updated to "+orderStatusLabel(order.status)+".");
+              order.status=nextStatus;card.dataset.orderStatus=order.status;status.textContent="Status: "+orderStatusLabel(order.status);if(nextStatus==="completed"){updateHint.textContent=result.stockDeducted?"Tracked stock quantities were deducted once for this completed order.":"Order completed. No tracked quantities were deducted now (stock may be untracked or already deducted).";}else{updateHint.textContent="Confirming rechecks tracked stock. When you mark this order completed, tracked quantities are deducted once automatically. Make sure the order is fulfilled before completing it. Status changes do not message the customer automatically.";}if(messageLink.isConnected)messageLink.href="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(makeOrderMessage());applyVendorOrderFilters();
+              showVendorOrderToast("Order #"+String(order.id||"").slice(0,8).toUpperCase()+" updated to "+orderStatusLabel(order.status)+(result.stockDeducted?" · stock updated":"")+".");
             }catch(error){status.textContent=error.message||"Update failed";select.value=previousStatus}
             finally{select.disabled=false}
           });
-          const updateHint=document.createElement("div");updateHint.className="vendor-order-meta";updateHint.textContent="Confirming rechecks tracked stock. Stock is not automatically deducted after confirmation or sale, so update each product quantity manually after completing a sale. Status changes do not message the customer automatically.";
+          const updateHint=document.createElement("div");updateHint.className="vendor-order-meta";updateHint.textContent=order.status==="completed"?"Tracked stock is deducted once when this order is first marked completed. Re-saving the completed status will not deduct it again. Untracked products are not deducted. Status changes do not message the customer automatically.":"Confirming rechecks tracked stock. When you mark this order completed, tracked quantities are deducted once automatically. Make sure the order is fulfilled before completing it. Status changes do not message the customer automatically.";
           bottom.append(status,select);card.append(bottom,updateHint);list.appendChild(card);
         });
       applyVendorOrderFilters();

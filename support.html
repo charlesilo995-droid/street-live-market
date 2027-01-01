@@ -26,6 +26,34 @@
 <article class="card" data-search="payment bank transfer scam security pin card"><h2>Payments & safety</h2><p>WhatsApp ODA is a storefront and communication service; it does not process or hold customer payments. Confirm vendor identity and payment details before transferring money.</p><a href="/terms.html">Read terms →</a></article>
 </section>
 <div class="notice"><strong>Need help with an order?</strong><br>For a product, price, stock, delivery or payment question, contact the vendor using the Contact Vendor button on that vendor’s shop. WhatsApp ODA is not the seller or delivery provider.</div>
+<section class="feedback-panel" aria-labelledby="feedbackTitle">
+<style>
+.feedback-panel{margin:28px 0 30px;padding:20px;background:#141419;border:1px solid #76613c;border-radius:16px}
+.feedback-panel h2{margin:0 0 5px}.feedback-panel .feedback-copy{margin:0 0 15px;color:#bbb;font-size:13px}
+.feedback-panel label{display:block;color:#d8c9a8;font-size:12px;font-weight:650;margin:12px 0 6px}
+.feedback-panel select,.feedback-panel textarea{display:block;width:100%;padding:12px;border:1px solid #494235;border-radius:10px;background:#0d0d11;color:#fff;font:inherit}
+.feedback-panel textarea{min-height:110px;resize:vertical}
+.feedback-stars{display:flex;gap:8px}.feedback-stars label{margin:0;display:block}.feedback-stars input{position:absolute;opacity:0;pointer-events:none}.feedback-stars span{display:grid;place-items:center;width:44px;height:44px;border:1px solid #55472f;border-radius:10px;color:#d6b36a;font-size:22px;cursor:pointer}.feedback-stars input:checked+span{background:#d6b36a;color:#09090c;border-color:#d6b36a}.feedback-stars input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.feedback-submit{width:100%;min-height:46px;margin-top:14px;border:0;border-radius:10px;background:#d6b36a;color:#09090c;font-weight:800;font-size:13px;cursor:pointer}.feedback-submit:disabled{opacity:.6}.feedback-status{min-height:22px;margin:10px 0 0;color:#d6b36a;font-size:13px}.feedback-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+</style>
+<h2 id="feedbackTitle">Share your experience</h2>
+<p class="feedback-copy">Your feedback helps us improve WhatsApp ODA. Please do not include passwords, PINs, card details or private customer information.</p>
+<form id="customerFeedbackForm">
+<div class="feedback-trap" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<label>How was your experience?</label>
+<div class="feedback-stars" role="radiogroup" aria-label="Rate your experience">
+<label><input type="radio" name="rating" value="1" ><span aria-hidden="true">1★</span></label><label><input type="radio" name="rating" value="2" ><span aria-hidden="true">2★</span></label><label><input type="radio" name="rating" value="3" ><span aria-hidden="true">3★</span></label><label><input type="radio" name="rating" value="4" ><span aria-hidden="true">4★</span></label><label><input type="radio" name="rating" value="5" checked><span aria-hidden="true">5★</span></label>
+</div>
+<label for="feedbackTopic">Feedback topic</label>
+<select id="feedbackTopic" name="topic" required>
+<option>Shopping experience</option><option>Website or technical issue</option><option>Vendor or shop concern</option><option>Suggestion</option>
+</select>
+<label for="feedbackMessage">Tell us a little more</label>
+<textarea id="feedbackMessage" name="message" minlength="8" maxlength="1000" required placeholder="What went well, or what should we improve?"></textarea>
+<button class="feedback-submit" id="feedbackSubmit" type="submit">Send feedback</button>
+<p class="feedback-status" id="feedbackStatus" role="status" aria-live="polite"></p>
+</form>
+</section>
 <h2 style="margin-top:30px">Quick answers</h2>
 <section class="faq" id="helpFaq">
 <details><summary>I cannot sign in. What should I do?</summary><p>Check that you are using the email registered to your vendor account. If you have forgotten your password, use Forgot Password on the sign-in screen.</p></details>
@@ -36,6 +64,7 @@
 <nav><a href="/">Home</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/faq.html">FAQs</a></nav>
 </main>
 <script>
+document.getElementById("customerFeedbackForm").addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,button=document.getElementById("feedbackSubmit"),status=document.getElementById("feedbackStatus"),data=new FormData(form);button.disabled=true;button.textContent="Sending…";status.textContent="";try{const response=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rating:data.get("rating"),topic:data.get("topic"),message:data.get("message"),website:data.get("website")})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Could not send feedback.");status.textContent=result.message||"Thank you for your feedback.";form.reset();}catch(error){status.textContent=error.message||"Please try again.";}finally{button.disabled=false;button.textContent="Send feedback";}});
 const input=document.getElementById("helpSearch");input.addEventListener("input",()=>{const q=input.value.trim().toLowerCase();document.querySelectorAll("#helpCards .card").forEach(card=>{card.hidden=!!q&&!((card.innerText+" "+card.dataset.search).toLowerCase().includes(q))});document.querySelectorAll("#helpFaq details").forEach(item=>{item.hidden=!!q&&!item.innerText.toLowerCase().includes(q)})});
 </script>
 </body></html>

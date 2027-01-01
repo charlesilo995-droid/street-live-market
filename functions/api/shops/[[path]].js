@@ -163,7 +163,10 @@ export async function onRequest(context) {
         const sessionSlug = await sessionShop(request, env);
         if (!sessionSlug) return reply({ error: "Please log in to view vendor referrals." }, 401);
         const countRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM vendor_accounts WHERE referred_by_shop_slug = ?").bind(sessionSlug).first();
-        return reply({ shopSlug: sessionSlug, count: Number(countRow?.total || 0) });
+        const leaderboardRows = await env.DB.prepare("SELECT va.referred_by_shop_slug AS shop_slug, COALESCE(s.name, va.referred_by_shop_slug) AS shop_name, COUNT(*) AS referrals FROM vendor_accounts va LEFT JOIN oda_shops s ON s.slug = va.referred_by_shop_slug WHERE va.referred_by_shop_slug IS NOT NULL AND va.referred_by_shop_slug != '' GROUP BY va.referred_by_shop_slug ORDER BY referrals DESC, shop_name COLLATE NOCASE ASC LIMIT 10").all();
+        const leaderboard = (leaderboardRows.results || []).map((row,index)=>({rank:index+1,shopName:row.shop_name,referrals:Number(row.referrals||0),isYou:row.shop_slug===sessionSlug}));
+        const myRankRow = await env.DB.prepare("SELECT COUNT(*) + 1 AS rank FROM (SELECT referred_by_shop_slug, COUNT(*) AS total FROM vendor_accounts WHERE referred_by_shop_slug IS NOT NULL AND referred_by_shop_slug != '' GROUP BY referred_by_shop_slug HAVING COUNT(*) > (SELECT COUNT(*) FROM vendor_accounts WHERE referred_by_shop_slug = ?))").bind(sessionSlug).first();
+        return reply({ shopSlug: sessionSlug, count: Number(countRow?.total || 0), leaderboard, rank: Number(myRankRow?.rank || 1) });
       }
       if (action === "verification" && request.method === "GET") {
         const sessionSlug = await sessionShop(request, env);

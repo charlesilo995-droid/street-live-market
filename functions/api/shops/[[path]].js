@@ -150,6 +150,20 @@ export async function onRequest(context) {
         if (!result.meta?.changes) return reply({ error: "Report not found." }, 404);
         return reply({ ok: true, status });
       }
+      if (action === "feedback" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id,rating,topic,message,status,created_at FROM oda_customer_feedback ORDER BY CASE status WHEN 'new' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END, created_at DESC LIMIT 200"
+        ).all();
+        return reply({ feedback: results || [] });
+      }
+      if (action === "feedback" && request.method === "PATCH" && productId) {
+        const body = await request.json().catch(() => ({}));
+        const status = String(body.status || "");
+        if (!["new","reviewing","resolved","dismissed"].includes(status)) return reply({ error: "Choose a valid feedback status." }, 400);
+        const result = await env.DB.prepare("UPDATE oda_customer_feedback SET status = ? WHERE id = ?").bind(status, productId).run();
+        if (!result.meta?.changes) return reply({ error: "Feedback item not found." }, 404);
+        return reply({ ok: true, status });
+      }
       return reply({ error: "Admin route not found." }, 404);
     } catch (error) {
       console.error("Admin report service error:", error?.message || error);

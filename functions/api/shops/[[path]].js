@@ -315,6 +315,19 @@ export async function onRequest(context) {
       return reply({ ok: true, message: "Thank you. Your report has been received." }, 201);
     }
 
+    if (request.method === "GET" && action === "orders" && productId) {
+      const suppliedPhone = String(url.searchParams.get("phone") || "").replace(/\\D/g, "");
+      if (suppliedPhone.length < 7 || suppliedPhone.length > 15) return reply({ error: "Enter the phone number used at checkout." }, 400);
+      const order = await env.DB.prepare("SELECT id,shop_slug,customer_phone,delivery_method,items_json,subtotal,delivery_fee,total,status,created_at,updated_at FROM oda_orders WHERE id=? AND shop_slug=?").bind(productId, slug).first();
+      if (!order) return reply({ error: "We couldn't find that order. Check the order reference and try again." }, 404);
+      const storedPhone = String(order.customer_phone || "").replace(/\\D/g, "");
+      const normalizePhone = value => value.startsWith("0") ? "234" + value.slice(1) : value;
+      if (!storedPhone || normalizePhone(storedPhone) !== normalizePhone(suppliedPhone)) return reply({ error: "The order reference and phone number do not match." }, 403);
+      let items = [];
+      try { items = JSON.parse(order.items_json || "[]").map(item => ({ name: String(item.name || "Product"), quantity: Number(item.quantity || 0), lineTotal: Number(item.lineTotal || 0) })); } catch {}
+      return reply({ order: { orderNumber: String(order.id).slice(0,8).toUpperCase(), status: order.status, deliveryMethod: order.delivery_method, items, subtotal: Number(order.subtotal || 0), deliveryFee: Number(order.delivery_fee || 0), total: Number(order.total || 0), createdAt: Number(order.created_at || 0), updatedAt: Number(order.updated_at || 0) } });
+    }
+
     if (request.method === "GET" && action === "orders") {
       const sessionSlug = await sessionShop(request, env);
       const suppliedKey = String(url.searchParams.get("vendorKey") || "");

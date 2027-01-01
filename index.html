@@ -487,6 +487,7 @@
       document.getElementById("inDeliveryFee").value=state.shop.deliveryFee;
       document.getElementById("inBankDetails").value=state.shop.bankDetails;
       const outOfStockProducts=state.products.filter(p=>p.available===false);
+      const lowStockProducts=state.products.filter(p=>p.stockQuantity!=null&&Number(p.stockQuantity)>0&&Number(p.stockQuantity)<=5&&p.available!==false);
       const inventorySummary=document.getElementById("vendorInventorySummary");
       if(inventorySummary){
         inventorySummary.innerHTML="";
@@ -495,9 +496,9 @@
         const title=document.createElement("strong");title.textContent="Stock overview";title.style.fontSize="13px";
         const total=document.createElement("span");total.textContent=state.products.length+" products";total.style.cssText="font-size:10px;color:var(--muted)";
         heading.append(title,total);
-        const stats=document.createElement("div");stats.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
-        [[availableProducts.length,"Available","var(--gold-bright)"],[outOfStockProducts.length,"Out of stock",outOfStockProducts.length?"#f0b66a":"var(--muted)"]].forEach(([value,label,color])=>{const card=document.createElement("div");card.style.cssText="padding:10px;border:1px solid var(--line);border-radius:10px;min-width:0";const number=document.createElement("strong");number.textContent=String(value);number.style.cssText="display:block;font-size:22px;color:"+color;const caption=document.createElement("span");caption.textContent=label;caption.style.cssText="font-size:10px;color:var(--muted)";card.append(number,caption);stats.appendChild(card)});
-        const hint=document.createElement("p");hint.textContent=outOfStockProducts.length?outOfStockProducts.length+" product"+(outOfStockProducts.length===1?" is":"s are")+" marked out of stock. Update availability when restocked.":"No products are currently marked out of stock.";
+        const stats=document.createElement("div");stats.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px";
+        [[availableProducts.length,"Available","var(--gold-bright)"],[lowStockProducts.length,"Low stock",lowStockProducts.length?"#f0b66a":"var(--muted)"],[outOfStockProducts.length,"Out of stock",outOfStockProducts.length?"#f0b66a":"var(--muted)"]].forEach(([value,label,color])=>{const card=document.createElement("div");card.style.cssText="padding:10px;border:1px solid var(--line);border-radius:10px;min-width:0";const number=document.createElement("strong");number.textContent=String(value);number.style.cssText="display:block;font-size:22px;color:"+color;const caption=document.createElement("span");caption.textContent=label;caption.style.cssText="font-size:10px;color:var(--muted)";card.append(number,caption);stats.appendChild(card)});
+        const hint=document.createElement("p");hint.textContent=(lowStockProducts.length?lowStockProducts.length+" product"+(lowStockProducts.length===1?" has":"s have")+" 1–5 units left. ":"")+(outOfStockProducts.length?outOfStockProducts.length+" product"+(outOfStockProducts.length===1?" is":"s are")+" marked out of stock. ":"No products are marked out of stock. ")+"Quantity tracking is optional; update counts after each sale because orders do not reduce stock automatically.";
         hint.style.cssText="font-size:10px;color:var(--muted);margin:9px 0 0";
         inventorySummary.append(heading,stats,hint);
       }
@@ -507,7 +508,7 @@
         const draft={...p};
         const row=document.createElement("div");
         row.className="v-item-row";
-        row.innerHTML='<div class="v-thumb-wrap"></div><div class="v-fields"><input type="text" placeholder="Product name (e.g. Men\'s polo shirt)" aria-label="Product name" data-field="name" maxlength="100" /><small class="v-name-guidance" role="status" aria-live="polite" style="display:none;color:#f0b66a;font-size:10px;line-height:1.45;margin-top:-5px">This looks like a camera or file name. Enter the actual product name customers will recognise, such as Men\'s polo shirt or Samsung phone.</small><div class="v-row-2"><select aria-label="Product category" data-field="category"></select><input type="number" min="0" step="1" inputmode="numeric" placeholder="Price (NGN)" aria-label="Price in Nigerian naira" data-field="price" /></div><input type="text" placeholder="Short detail (e.g. size, colour, model or condition)" aria-label="Short product detail" data-field="note" maxlength="180" /><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin:-5px 0 7px"><small style="font-size:10px;line-height:1.45;color:var(--muted)">Add useful details such as size, colour, model, condition or what is included.</small><small class="v-note-count" style="font-size:10px;color:var(--muted);white-space:nowrap">0/180</small></div><select aria-label="Product availability" data-field="available"><option value="true">Available for purchase</option><option value="false">Temporarily out of stock</option></select><div class="v-row-actions"><span>Item #'+(idx+1)+'</span><button type="button" class="del-btn">Remove</button></div><div class="v-save-row"><span class="v-save-status" role="status" aria-live="polite">Edit details, then save.</span><button type="button" class="v-save-btn">Save changes</button></div></div>';
+        row.innerHTML='<div class="v-thumb-wrap"></div><div class="v-fields"><input type="text" placeholder="Product name (e.g. Men\'s polo shirt)" aria-label="Product name" data-field="name" maxlength="100" /><small class="v-name-guidance" role="status" aria-live="polite" style="display:none;color:#f0b66a;font-size:10px;line-height:1.45;margin-top:-5px">This looks like a camera or file name. Enter the actual product name customers will recognise, such as Men\'s polo shirt or Samsung phone.</small><div class="v-row-2"><select aria-label="Product category" data-field="category"></select><input type="number" min="0" step="1" inputmode="numeric" placeholder="Price (NGN)" aria-label="Price in Nigerian naira" data-field="price" /></div><input type="text" placeholder="Short detail (e.g. size, colour, model or condition)" aria-label="Short product detail" data-field="note" maxlength="180" /><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin:-5px 0 7px"><small style="font-size:10px;line-height:1.45;color:var(--muted)">Add useful details such as size, colour, model, condition or what is included.</small><small class="v-note-count" style="font-size:10px;color:var(--muted);white-space:nowrap">0/180</small></div><label style="display:block;font-size:10px;color:var(--muted);margin:2px 0 5px" for="stockQty-${idx}">Stock quantity (optional)</label><input id="stockQty-${idx}" type="number" min="0" max="1000000" step="1" inputmode="numeric" placeholder="Leave blank if you don't track quantity" aria-label="Stock quantity for product" data-field="stockQuantity" /><small style="font-size:10px;color:var(--muted);line-height:1.4">0 means out of stock. 1–5 is flagged as low stock. Update this number after each sale.</small><select aria-label="Product availability" data-field="available"><option value="true">Available for purchase</option><option value="false">Temporarily out of stock</option></select><div class="v-row-actions"><span>Item #'+(idx+1)+'</span><button type="button" class="del-btn">Remove</button></div><div class="v-save-row"><span class="v-save-status" role="status" aria-live="polite">Edit details, then save.</span><button type="button" class="v-save-btn">Save changes</button></div></div>';
         const thumb=p.mediaType==="video"?document.createElement("video"):document.createElement("img");
         thumb.className="v-thumb";
         thumb.src=p.mediaType==="video"?p.image:optimizedProductImage(p.image,180);
@@ -550,6 +551,7 @@
         const updateNameGuidance=()=>{const flagged=isPlaceholderName(nameInput.value)||/^(?:product|new product|item|new item|untitled|test|sample|image|video)$/i.test(String(nameInput.value||"").trim());nameGuidance.style.display=flagged?"block":"none"};
         updateNameGuidance();
         row.querySelector('[data-field="price"]').value=Number(p.price||0);
+        row.querySelector('[data-field="stockQuantity"]').value=p.stockQuantity==null?"":String(p.stockQuantity);
         row.querySelector('[data-field="note"]').value=p.note||"";row.querySelector(".v-note-count").textContent=String((p.note||"").length)+"/180";
         row.querySelector('[data-field="available"]').value=(p.available===false)?"false":"true";
         const select=row.querySelector('[data-field="category"]');
@@ -566,9 +568,12 @@
           if(!cleanName){status.textContent="Enter a product name first.";row.querySelector('[data-field="name"]').focus();return}
           if(wantsAvailable&&placeholderName){status.textContent="Replace the camera filename with the real product name before making it available.";row.querySelector('[data-field="name"]').focus();return}
           if(!Number.isFinite(price)||price<0){status.textContent="Enter a valid price of ₦0 or more.";row.querySelector('[data-field="price"]').focus();return}
+          const stockInput=String(draft.stockQuantity??"").trim();
+          const stockQuantity=stockInput===""?null:Number(stockInput);
+          if(stockQuantity!==null&&(!Number.isInteger(stockQuantity)||stockQuantity<0||stockQuantity>1000000)){status.textContent="Enter a whole stock quantity from 0 to 1,000,000, or leave it blank.";row.querySelector('[data-field="stockQuantity"]').focus();return}
           saveBtn.disabled=true;saveBtn.textContent="Saving…";status.textContent="Saving product details…";
           try{
-            const payload={...draft,name:cleanName,price,available:draft.available!==false};
+            const payload={...draft,name:cleanName,price,stockQuantity,available:draft.available!==false&&stockQuantity!==0};
             const response=await fetch(API_URL+"/products/"+encodeURIComponent(p.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,vendorKey:VENDOR_KEY})});
             const result=await response.json().catch(()=>({}));
             if(!response.ok)throw new Error(result.error||"The server could not save this product (HTTP "+response.status+").");

@@ -156,7 +156,24 @@
       *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
     }
 
-  </style>
+  
+    .oda-footer{margin:30px auto 90px;padding:24px 18px 20px;max-width:900px;border-top:1px solid var(--line);text-align:center;color:var(--muted)}
+    .footer-brand{font-family:Georgia,serif;letter-spacing:2px;color:var(--gold-bright);font-size:16px}
+    .footer-brand span{display:block;margin-top:5px;font:11px sans-serif;letter-spacing:.4px;color:var(--muted)}
+    .oda-footer>p{font-size:12px;line-height:1.6;max-width:440px;margin:12px auto}
+    .footer-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:16px 0}
+    .footer-links button{background:none;border:0;color:var(--text);font:inherit;font-size:12px;padding:8px;cursor:pointer}
+    .oda-footer small{font-size:10px}
+    .oda-info-modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:16px}
+    .oda-info-modal.hidden{display:none}
+    .oda-info-card{width:min(100%,560px);max-height:82vh;overflow:auto;background:var(--surface);border:1px solid var(--gold-line);border-radius:18px;padding:18px}
+    .oda-info-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+    .oda-info-head h2{font:22px Georgia,serif;color:var(--gold-bright);margin:0}
+    .oda-info-head button{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:var(--surface-2);color:var(--text);font-size:24px}
+    .oda-info-body{font-size:13px;line-height:1.75;color:var(--muted);padding-top:10px}
+    .oda-info-body h3{font-size:14px;color:var(--text);margin:16px 0 5px}
+    .oda-info-body a{color:var(--gold-bright)}
+</style>
 </head>
 <body>
   <header><div class="nav-bar"><div class="brand"><div class="title">WHATSAPP ODA</div><div class="sub">Your Shop. One Simple Link.</div></div><div class="nav-actions"><button type="button" class="btn-ws" id="toggleModeBtn">Vendor Studio</button><button type="button" class="btn-bag" id="openBagBtn">Bag (<span id="navBagCount">0</span>)</button></div></div></header>
@@ -208,7 +225,38 @@
     <div class="field"><label for="custName">Your Name *</label><input type="text" id="custName" placeholder="Full name" /></div><div class="field"><label for="custPhone">Your Phone / WhatsApp</label><input type="tel" id="custPhone" placeholder="e.g. 08012345678" /></div><div class="field"><label for="custMethod">Delivery Method</label><select id="custMethod"><option value="Delivery" selected>Delivery</option><option value="Pickup">Store Pickup (Free)</option></select></div><div class="field"><label for="custAddress">Delivery Address *</label><input type="text" id="custAddress" placeholder="Street, area, city" /></div><div class="field"><label for="custNote">Order Note (Optional)</label><input type="text" id="custNote" placeholder="Size, color, storage, or extra instructions" /></div><div class="msg-box" id="bagMsg"></div><button type="button" class="btn-gold" id="sendOrderWaBtn" style="width:100%;padding:14px">Send Order to Vendor on WhatsApp</button>
   </div></div>
   <div class="bottom-dock"><div class="dock-inner"><div><strong id="dockTotal">NGN 0</strong><span id="dockCount">0 items selected</span></div><button type="button" class="btn-gold" id="dockBagBtn">Open Bag</button></div></div>
+
+  <footer class="oda-footer">
+    <div class="footer-brand">WHATSAPP ODA <span>Your Shop. One Simple Link.</span></div>
+    <p>Simple online storefronts that help customers discover products and contact vendors.</p>
+    <div class="footer-links">
+      <button type="button" data-info="about">About Us</button>
+      <button type="button" data-info="contact">Contact</button>
+      <button type="button" data-info="privacy">Privacy Policy</button>
+      <button type="button" data-info="terms">Terms of Service</button>
+    </div>
+    <small>© <span id="odaYear">2027</span> WhatsApp ODA. All rights reserved.</small>
+  </footer>
+  <div id="odaInfoModal" class="oda-info-modal hidden" role="dialog" aria-modal="true" aria-labelledby="odaInfoTitle">
+    <div class="oda-info-card">
+      <div class="oda-info-head"><h2 id="odaInfoTitle">About WhatsApp ODA</h2><button type="button" id="odaInfoClose" aria-label="Close">×</button></div>
+      <div id="odaInfoBody" class="oda-info-body"></div>
+    </div>
+  </div>
   <script>
+
+    const odaInfoContent={
+      about:{title:"About WhatsApp ODA",html:"<p>WhatsApp ODA helps small businesses create a simple online storefront, display their products and share one shop link with customers.</p><h3>How it works</h3><p>Vendors manage their shop details and product listings. Customers browse a shop, add products to their bag and can send an order enquiry to the vendor through WhatsApp.</p><h3>Our approach</h3><p>We aim to make online product discovery and direct customer contact simpler for independent vendors.</p>"},
+      contact:{title:"Contact",html:"<p>For questions about a product, price, delivery, availability or an order, use the <strong>Contact Vendor</strong> button on that vendor's storefront. Orders and enquiries are handled directly by the vendor.</p><p>WhatsApp ODA provides the storefront service; it does not act as the seller or delivery provider for products listed by vendors.</p>"},
+      privacy:{title:"Privacy Policy",html:"<p>When you place an order, the form may ask for your name, phone number, delivery address and an optional note. These details are included in the order message prepared for the vendor.</p><p>If you choose to continue, WhatsApp opens so you can review and send that message. The vendor receives the information you send to them. WhatsApp is a separate service and its own privacy terms apply.</p><h3>Shop information</h3><p>Shop names, product descriptions, images, prices and contact details are displayed to help customers understand what a vendor offers.</p><h3>Your choices</h3><p>You can choose not to send an order message. Do not include sensitive personal or payment-card information in order notes. For questions about information a vendor has received, contact that vendor directly.</p><h3>Payments</h3><p>WhatsApp ODA does not process card payments or hold customer funds through this storefront. Any payment arrangement is made with the vendor directly.</p>"},
+      terms:{title:"Terms of Service",html:"<p>WhatsApp ODA provides online storefront tools that help vendors display products and help customers contact vendors.</p><h3>For customers</h3><p>Check product descriptions, prices, delivery fees and vendor details before ordering. Your order is sent to the vendor through WhatsApp only after you choose to continue and send the message. Confirm availability, payment and delivery arrangements directly with the vendor.</p><h3>For vendors</h3><p>Vendors are responsible for the accuracy and legality of their shop details, product images, descriptions, prices, stock, delivery terms and customer communications. Do not list prohibited, counterfeit or unlawful products.</p><h3>Service limits</h3><p>WhatsApp ODA is a storefront and communication tool, not the seller, payment processor, courier or guarantor of vendor transactions. We cannot guarantee uninterrupted availability or the outcome of a transaction between a customer and a vendor.</p><h3>Fair use</h3><p>Do not misuse the service, upload unlawful content, mislead customers or interfere with the operation of the website. We may update these terms as the service changes.</p>"}
+    };
+    const odaInfoModal=document.getElementById("odaInfoModal");
+    function openOdaInfo(key){const item=odaInfoContent[key];if(!item)return;document.getElementById("odaInfoTitle").textContent=item.title;document.getElementById("odaInfoBody").innerHTML=item.html;odaInfoModal.classList.remove("hidden");}
+    document.querySelectorAll("[data-info]").forEach(button=>button.addEventListener("click",()=>openOdaInfo(button.dataset.info)));
+    document.getElementById("odaInfoClose").addEventListener("click",()=>odaInfoModal.classList.add("hidden"));
+    odaInfoModal.addEventListener("click",event=>{if(event.target===odaInfoModal)odaInfoModal.classList.add("hidden")});
+    document.getElementById("odaYear").textContent=new Date().getFullYear();
     const PAGE_PARAMS=new URLSearchParams(location.search);
     const SHOP_SLUG=(PAGE_PARAMS.get("shop")||"devwiz-luxury-gadgets").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,80);
     const VENDOR_KEY=PAGE_PARAMS.get("vendor")||"";

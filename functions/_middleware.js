@@ -43,6 +43,8 @@ export async function onRequest(context) {
       '<meta name="description" content="' + escapeHtml(description) + '" />');
     replaceMeta(/<meta\s+property=["']og:url["']\s+content=["'][^"']*["']\s*\/?\s*>/i,
       '<meta property="og:url" content="' + escapeHtml(canonical) + '" />');
+    html = html.replace(/<link\\s+rel=["']canonical["']\\s+href=["'][^"']*["']\\s*\\/?\\s*>/i,
+      '<link rel="canonical" href="' + escapeHtml(canonical) + '" />');
     const headers = new Headers(response.headers);
     headers.delete("content-length");
     headers.delete("content-encoding");
@@ -51,6 +53,23 @@ export async function onRequest(context) {
     return new Response(html, { status: response.status, statusText: response.statusText, headers });
   } catch (error) {
     console.error("Shop social preview generation failed:", error);
-    return response;
+    const privateView = url.searchParams.has("dashboard") ||
+    url.searchParams.has("ref") || url.searchParams.has("reset");
+  if (privateView && response.headers.get("content-type")?.includes("text/html")) {
+    try {
+      let html = await response.text();
+      html = html.replace(/<meta\\s+name=["']robots["'][^>]*>/i,
+        '<meta name="robots" content="noindex,follow" />');
+      const headers = new Headers(response.headers);
+      headers.delete("content-length");
+      headers.delete("content-encoding");
+      headers.delete("etag");
+      headers.set("cache-control", "no-store");
+      return new Response(html, { status: response.status, statusText: response.statusText, headers });
+    } catch (error) {
+      console.error("Private view indexing protection failed:", error);
+    }
+  }
+  return response;
   }
 }
